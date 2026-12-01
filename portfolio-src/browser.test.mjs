@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const site = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const mimes = {'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.pdf':'application/pdf','.woff2':'font/woff2','.mp4':'video/mp4','.xml':'application/xml'};
-const routes = ['/', '/brief/', '/case-study/', '/decision-lab/', '/en/', '/en/brief/', '/en/case-study/', '/en/decision-lab/'];
+const routes = ['/', '/brief/', '/case-study/', '/decision-lab/', '/evidence-room/', '/en/', '/en/brief/', '/en/case-study/', '/en/decision-lab/', '/en/evidence-room/'];
 
 const server = createServer(async (request, response) => {
   try {
@@ -37,7 +37,7 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
     const seen = new Set();
-    for (const width of [320,390,768,1024,1440]) await t.test(`${routes.length} pages at ${width}px`, async () => {
+    for (const width of [320,390,768,1024,1080,1170,1440]) await t.test(`${routes.length} pages at ${width}px`, async () => {
       const page = await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
       const errors = [];
       page.on('pageerror',e => errors.push(e.message));
@@ -58,7 +58,7 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
             return {lang:document.documentElement.lang,data:document.querySelector('meta[name="portfolio-release"]')?.content,headers:document.querySelectorAll('h1').length,scroll:document.documentElement.scrollWidth,fit:rect.right<=bounds.right+2,broken,ids,assets,fonts:document.fonts.check('450 32px Newsreader') && document.fonts.check('800 16px Manrope')};
           });
           assert.equal(state.lang,path.startsWith('/en/')?'en':'id',path);
-          assert.match(state.data,/fieldbook$/,path);
+          assert.match(state.data,/evidence-room$/,path);
           assert.equal(state.headers,1,path);
           assert.ok(state.scroll<=width,`${path} overflow: ${state.scroll} > ${width}`);
           assert.ok(state.fit,`${path} heading overlaps graphics at ${width}px`);
@@ -68,9 +68,12 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
           for (const asset of state.assets) seen.add(asset);
           if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && (width === 390 || width === 1440) && !path.startsWith('/en/')) {
             await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`${path.split('/')[1] || 'home'}-${width}.png`)});
+            if (path === '/evidence-room/') {
+              await page.locator('#compare-order').evaluate(el => el.scrollIntoView({block:'start'}));
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`evidence-order-${width}.png`)});
+            }
             if (width === 1440 && path === '/') {
               await page.locator('#profile').evaluate(el => el.scrollIntoView({block:'start'}));
-              await page.waitForFunction(() => document.querySelector('.work-photo img').naturalWidth > 0);
               await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'home-work-1440.png')});
             }
           }
@@ -232,7 +235,96 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
       } finally { await page.close(); }
     });
 
-    if (process.env.AXE_PATH) await t.test('automated accessibility scan of all eight routes', async () => {
+    await t.test('evidence room: before/after, mix shift, locked draft, invalid input, revision reset, holds and memo', async () => {
+      const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      const copyEvents=[];
+      await page.exposeFunction('captureProofMemo',value=>copyEvents.push(value));
+      try {
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value => { await window.captureProofMemo(value); }}});
+          window.print=()=>{document.body.dataset.printed='1';};
+        });
+        await page.goto(base+'/');
+        await page.getByRole('link',{name:'Buka Ruang Bukti Kerja',exact:true}).click();
+        await page.waitForURL('**/evidence-room/');
+        const value = name => page.locator(`#compare-order [data-proof="${name}"]`).first();
+        const status = page.locator('.readout-tag');
+        const check = page.locator('[data-confirm]');
+        await page.locator('#plan-arrival').waitFor();
+        assert.equal(await value('rev').textContent(),'R02');
+        assert.match(await value('baseProduction').textContent(),/31 Des 2026/);
+        assert.match(await value('nextProduction').textContent(),/1 Jan 2027/);
+        for (const box of await check.all()) await box.check();
+        assert.match(await status.textContent(),/Siap diserahkan/);
+        await page.locator('[data-preset="mix"]').click();
+        assert.equal(await value('rev').textContent(),'R03');
+        assert.equal(await value('deltaGrower').textContent(),'-30');
+        assert.equal(await value('deltaFinisherKg').textContent(),'+1.200 kg');
+        assert.equal(await value('deltaTotal').textContent(),'0');
+        assert.match(await value('mix').textContent(),/Total tetap, tetapi/);
+        assert.equal(await page.locator('[data-confirm]:checked').count(),0);
+        await page.locator('#plan-grower').fill('1.5');
+        assert.match(await status.textContent(),/Draf belum diterapkan/);
+        assert.equal(await check.first().isDisabled(),true);
+        assert.equal(await page.locator('[data-copy-memo]').isDisabled(),true);
+        await page.locator('#revise-order button[type="submit"]').click();
+        assert.equal(await page.locator('#plan-grower').getAttribute('aria-invalid'),'true');
+        assert.equal(await value('nextGrower').textContent(),'270');
+        await page.locator('[data-proof-discard]').click();
+        assert.equal(await page.locator('#plan-grower').inputValue(),'270');
+        assert.equal(await check.first().isDisabled(),false);
+        await page.locator('[data-preset="overload"]').click();
+        assert.match(await status.textContent(),/Tahan · melebihi/);
+        assert.match(await value('capacity').textContent(),/800 kg/);
+        assert.equal(await check.first().isDisabled(),true);
+        await page.locator('#plan-arrival').fill('2024-03-01');
+        await page.locator('#plan-grower').fill('500');
+        await page.locator('#plan-finisher').fill('0');
+        await page.locator('#revise-order button[type="submit"]').click();
+        assert.match(await value('nextProduction').textContent(),/29 Feb 2024/);
+        assert.match(await value('capacity').textContent(),/sisa 0 kg/);
+        assert.equal(await value('nextTotalKg').textContent(),'20.000 kg');
+        assert.equal(await check.first().isDisabled(),false);
+        for (const box of await check.all()) await box.check();
+        await page.locator('[data-copy-memo]').click();
+        await page.waitForFunction(() => !!document.querySelector('[data-memo-status]').textContent);
+        assert.match(copyEvents[0],/R05 \| Siap diserahkan · simulasi/);
+        assert.match(copyEvents[0],/500 karung \/ 20\.000 kg/);
+        await page.locator('[data-print-memo]').click();
+        assert.equal(await page.locator('body').getAttribute('data-printed'),'1');
+        if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR) {
+          const pdf = await page.pdf({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'evidence-memo-id.pdf'),printBackground:true,preferCSSPageSize:true});
+          assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)??[]).length,1);
+        }
+        await page.goto(base+'/en/evidence-room/#simulation');
+        await page.locator('#plan-arrival').waitFor();
+        assert.match(await value('nextProduction').textContent(),/1 Jan 2027/);
+        await page.locator('[data-preset="advance"]').click();
+        assert.match(await value('nextProduction').textContent(),/30 Dec 2026/);
+        await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied');};});
+        await page.locator('[data-copy-memo]').click();
+        await page.locator('[data-memo-fallback]').waitFor();
+        assert.match(await page.locator('[data-memo-fallback]').inputValue(),/SIMULATION · NOT A REAL ORDER/);
+        if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR) {
+          const pdf = await page.pdf({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'evidence-memo-en.pdf'),printBackground:true,preferCSSPageSize:true});
+          assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)??[]).length,1);
+        }
+      } finally { await page.close(); }
+    });
+
+    await t.test('static order remains usable and honest without JavaScript', async () => {
+      const page = await browser.newPage({viewport:{width:320,height:840},javaScriptEnabled:false,reducedMotion:'reduce'});
+      try {
+        await page.goto(base+'/evidence-room/');
+        assert.equal(await page.locator('.proof-table tbody tr').count(),3);
+        assert.match(await page.locator('.proof-tools').innerText(),/Mode baca/);
+        assert.equal(await page.locator('[data-proof-controls]').isVisible(),false);
+        assert.equal(await page.locator('[data-memo-actions]').isVisible(),false);
+        assert.match(await page.locator('.proof-memo pre').innerText(),/Menunggu konfirmasi/);
+      } finally { await page.close(); }
+    });
+
+    if (process.env.AXE_PATH) await t.test('automated accessibility scan of all portfolio routes', async () => {
       const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
       try {
         for (const path of routes) {

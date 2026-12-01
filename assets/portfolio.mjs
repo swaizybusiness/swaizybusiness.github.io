@@ -12,7 +12,7 @@ if (mobileMenu) {
       mobileMenu.querySelector('summary').focus();
     }
   });
-  matchMedia('(min-width: 65.01rem)').addEventListener('change', event => {
+  matchMedia('(min-width: 73.01rem)').addEventListener('change', event => {
     if (event.matches) mobileMenu.open = false;
   });
 }

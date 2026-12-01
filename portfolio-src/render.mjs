@@ -1,14 +1,16 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { languages } from './content.mjs';
 import { fieldbook } from './fieldbook.mjs';
+import { proofroom } from './proofroom-copy.mjs';
+import { proofRoomPage, proofTeaser } from './proofroom-render.mjs';
 import { weeks, metrics, compare, formatMetric, dataBases } from '../assets/feedlot-metrics.mjs';
 
-const release = '20261202-fieldbook';
+const release = '20261202-evidence-room';
 const origin = 'https://swaizybusiness.github.io';
 const linkedIn = 'https://www.linkedin.com/in/pramudya-duta-profile';
 const email = 'pramudyaduta9@gmail.com';
 const whatsapp = 'https://wa.me/628111202401';
-const pages = { home: '', brief: 'brief/', case: 'case-study/', lab: 'decision-lab/' };
+const pages = { home: '', brief: 'brief/', case: 'case-study/', proof: 'evidence-room/', lab: 'decision-lab/' };
 const copy = lang => ({ ...languages[lang], ...fieldbook[lang] });
 const route = (lang, page = 'home') => `/${lang === 'en' ? 'en/' : ''}${pages[page]}`;
 const asset = (name) => `/assets/${name}`;
@@ -31,8 +33,8 @@ const person = (lang) => ({
 
 function pageHead(lang, page) {
   const d = copy(lang);
-  const title = d[page === 'home' ? 'homeTitle' : `${page}Meta`];
-  const desc = d[`${page}Description`];
+  const title = page === 'proof' ? proofroom[lang].title : d[page === 'home' ? 'homeTitle' : `${page}Meta`];
+  const desc = page === 'proof' ? proofroom[lang].description : d[`${page}Description`];
   const url = `${origin}${route(lang,page)}`;
   const image = `${origin}${asset('portfolio-cover.jpg')}`;
   const schema = page === 'home' ? {'@context':'https://schema.org','@type':'ProfilePage',url,inLanguage:lang,mainEntity:person(lang)} :
@@ -57,6 +59,7 @@ function pageHead(lang, page) {
   <link rel="preload" href="${asset('fonts/newsreader.woff2')}" as="font" type="font/woff2" crossorigin>
   ${heroImg ? `<link rel="preload" href="${asset(`optimized/${heroImg}.webp`)}" as="image" type="image/webp" fetchpriority="high">` : ''}
   <link rel="stylesheet" href="${asset('portfolio.css')}?v=${release}">
+  ${page === 'proof' ? `<link rel="stylesheet" href="${asset('proof-room.css')}?v=${release}">` : ''}
   <meta property="og:type" content="${page === 'home' ? 'profile' : page === 'case' ? 'article' : 'website'}">
   <meta property="og:title" content="${e(title)}">
   <meta property="og:description" content="${e(desc)}">
@@ -77,8 +80,8 @@ function pageHead(lang, page) {
 
 function header(lang, page) {
   const d = copy(lang);
-  const nav = [[route(lang,'brief'),'brief'],[`${route(lang)}#experience`,'experience'],[route(lang,'case'),'case'],[route(lang,'lab'),'lab'],[`${route(lang)}#evidence`,'evidence']].map(([url,key],i) =>
-    `<a href="${url}"${page === key ? ' aria-current="page"' : ''}>${e(d.routes[i])}</a>`).join('');
+  const nav = [[route(lang,'brief'),'brief',d.routes[0]],[`${route(lang)}#experience`,'experience',d.routes[1]],[route(lang,'case'),'case',d.routes[2]],[route(lang,'proof'),'proof',proofroom[lang].nav],[route(lang,'lab'),'lab',d.routes[3]],[`${route(lang)}#evidence`,'evidence',d.routes[4]]].map(([url,key,label]) =>
+    `<a href="${url}"${page === key ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('');
   return `<a href="#main" class="skip-link">${e(d.skip)}</a>
   <header class="site-header" id="siteHeader"><div class="wrap nav-row">
     <a href="${route(lang)}" class="brand" aria-label="Pramudya Duta — ${e(d.home)}"><span class="brand-mark" aria-hidden="true">PD</span><span>Pramudya Duta<small>Feedlot Operations</small></span></a>
@@ -143,6 +146,7 @@ function home(lang) {
     </section></div>
     <section class="proof-band" id="proof" aria-label="${e(d.proofTitle)}"><div class="wrap"><div class="band-title"><strong>${e(d.proofTitle)}</strong><span>${e(d.proofNote)}</span></div>${proofStats(d)}<p class="footnote">${e(d.contextShort)}</p></div></section>
     <section class="paper page-section" id="profile"><div class="wrap">${sectionHead(d.workKicker,d.workTitle,d.workIntro)}
+      ${proofTeaser(lang,{e,link,route})}
       <div class="work-grid triptych"><article class="work-card brief-card"><div class="work-mini-profile"><div class="paper-portrait">${img('profile-formal',720,1021,d.portrait)}</div><div><small>PRAMUDYA DUTA</small><strong>Feedlot Operations</strong><span>Pasir Tengah · Rangkasbitung</span></div><b aria-hidden="true">01</b></div><div class="work-content">${tag(d.workBrief[0])}<h3>${e(d.workBrief[1])}</h3><p>${e(d.workBrief[2])}</p>${link(route(lang,'brief'),d.briefCta,{variant:'inline'})}</div></article>
       <article class="work-card case-card"><div class="work-photo">${img('market-ready',900,1200,d.casePhoto)}</div><div class="work-content">${tag(d.workCaseLabel)}<h3>${e(d.workCaseTitle)}</h3><p>${e(d.workCaseBody)}</p>${link(route(lang,'case'),d.caseCta,{variant:'inline'})}</div></article>
       <article class="work-card lab-card"><div class="work-chart">${chart(d,lang,true)}</div><div class="work-content">${tag(d.workLabLabel)}<h3>${e(d.workLabTitle)}</h3><p>${e(d.workLabBody)}</p>${link(route(lang,'lab'),d.labCta,{variant:'inline'})}</div></article></div>
@@ -182,7 +186,7 @@ function brief(lang) {
         <div class="brief-tools"><div class="actions">${cv(lang,null,'primary')}<button class="button outline" data-print type="button" hidden>${e(d.briefPrint)}${icon('download')}</button><button class="button outline" data-copy-link="${e(url)}" type="button" hidden>${e(d.briefShare)}${icon('out')}</button></div><p class="share-status" data-copy-status data-copied="${e(d.briefCopied)}" data-fallback="${e(d.briefCopyFallback)}" role="status"></p><input class="share-fallback" aria-label="${e(d.briefShare)}" type="text" value="${e(url)}" readonly hidden></div>
         <div class="brief-quick"><section aria-labelledby="brief-context"><h2 id="brief-context">${e(d.briefHighlights)}</h2>${proofStats(d)}<p class="footnote">${e(d.contextShort)}</p></section></div>
         <div class="brief-body"><section class="brief-history" aria-labelledby="brief-history"><h2 id="brief-history">${e(d.briefHistory)}</h2><ol>${d.jobs.slice(0,3).map(([period,title,role]) => `<li><span>${e(period)}</span><strong>${e(title)}</strong><p>${e(role)}</p></li>`).join('')}</ol></section>
-          <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><p>${e(d.briefLook)}</p><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.routes[2])}</b><small>${e(d.styleCase)} · Pasir Tengah</small></span>${icon('forward')}</a><a href="${route(lang,'lab')}"><span><b>${e(d.routes[3])}</b><small>${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small>${e(d.briefResearch)}</small></span>${icon('forward')}</a></div></section></div>
+          <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><p>${e(d.briefLook)}</p><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.routes[2])}</b><small>${e(d.styleCase)} · Pasir Tengah</small></span>${icon('forward')}</a><a href="${route(lang,'proof')}"><span><b>${e(proofroom[lang].nav)}</b><small>H−1 · ${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang,'lab')}"><span><b>${e(d.routes[3])}</b><small>${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small>${e(d.briefResearch)}</small></span>${icon('forward')}</a></div></section></div>
         <div class="brief-signoff"><div><strong>${e(d.briefDirection)}</strong><p>${e(d.briefMethod)}</p></div><a href="mailto:${email}">${email}</a><p class="brief-print-url">${e(url)}</p></div>
       </article>
       <div class="brief-actions">${tag(d.briefLabel)}<h2>${e(d.nextTitle)}</h2><p>${e(d.nextBody)}</p><div class="actions">${link(route(lang,'case'),d.caseCta,{variant:'outline'})}${link(route(lang,'lab'),d.labCta,{variant:'outline'})}</div>${link('#contact',d.contactEmail,{variant:'inline',glyph:'mail'})}</div>
@@ -218,7 +222,7 @@ function lab(lang) {
 
 const output = new Map();
 for (const lang of Object.keys(languages)) {
-  for (const [page,body] of Object.entries({home,brief,case:caseStudy,lab})) {
+  for (const [page,body] of Object.entries({home,brief,case:caseStudy,proof:lang => proofRoomPage(lang,{e,link,tag,icon,asset,sectionHead,release,contact}),lab})) {
     output.set(`${route(lang,page).slice(1)}index.html`,`${pageHead(lang,page)}\n<body class="page-${page}">\n  ${header(lang,page)}\n  ${body(lang)}\n</body>\n</html>\n`);
   }
 }

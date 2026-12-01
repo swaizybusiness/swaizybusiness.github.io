@@ -43,9 +43,12 @@ Build the pages with Node.js 22+ (there is no runtime or build package dependenc
 node portfolio-src/render.mjs
 node portfolio-src/render.mjs --check
 node --test portfolio-src/metrics.test.mjs
+node --test portfolio-src/feed-arrival.test.mjs
 python3 -m http.server 8000
 ```
 
 Open `http://localhost:8000/`. Edit localized content in `portfolio-src/content.mjs` and `portfolio-src/fieldbook.mjs`, and the layout in `portfolio-src/render.mjs`, then regenerate the committed HTML and sitemap. Shared browser assets are `assets/portfolio.css`, `assets/portfolio.mjs`, and `assets/feedlot-metrics.mjs`. The two self-hosted fonts are distributed under their OFL licenses in `assets/fonts/`. The separate `/cattle-economics/` and `/feedlot/` pages are not built by the portfolio renderer.
 
 Optional browser regression: with Playwright and its Chromium browser installed, `node --test portfolio-src/browser.test.mjs`. Set `AXE_PATH` to a local axe-core script to include the automated accessibility scan, or `PORTFOLIO_TEST_ORIGIN` to test an already deployed copy.
+
+The bilingual Work Evidence Room (`/evidence-room/`) reconstructs an example feed-order revision and H−1 calendar-date rule. The dates, bag quantities, bag weight and loading limit shown in the exercise are assumptions for the example, not actual shipment records or capacities. No draft, confirmation, or exported memo is sent to a server. Revision history lives only in the open page. The renderer and the client share `assets/feed-arrival.mjs` for calculations, revision states, and memo contents.

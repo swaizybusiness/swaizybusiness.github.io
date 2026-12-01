@@ -458,3 +458,13 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
   .brief-print-url{display:block;width:100%}
   .brief-sheet :is(.brief-history li,.brief-signoff,.brief-quick){break-inside:avoid}
 }
+.proof-teaser{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,.67fr);gap:clamp(1rem,4vw,3rem);align-items:center;color:var(--inverse);--focus:var(--lime);background:#202b21;border:1px solid #3f523f;border-radius:.42rem;padding:clamp(1.15rem,3.5vw,2.7rem);margin-bottom:1rem}
+.paper .proof-teaser .eyebrow{color:var(--lime)}
+.proof-teaser h3{font-size:clamp(2rem,4.5vw,4rem);margin:.46rem 0 .4rem;max-width:15ch}
+.proof-teaser p:not(.eyebrow){color:var(--muted-inverse);max-width:40ch}
+.proof-teaser .button{margin-top:.92rem}
+.proof-teaser-graphic{border:1px solid #718064;border-radius:.3rem;padding:clamp(.65rem,2.5vw,1.35rem);background:#313d2d;text-align:center;display:grid;place-items:center;min-height:10rem}
+.proof-teaser-graphic span{font-size:.67rem;letter-spacing:.12em;font-weight:800;color:var(--muted-inverse)}
+.proof-teaser-graphic strong{font:500 clamp(4rem,8vw,8.25rem)/.95 var(--serif);color:var(--lime);letter-spacing:-.07em;margin:.34rem 0}
+@media(max-width:40rem){.proof-teaser{grid-template-columns:1fr}.proof-teaser-graphic{display:none}}
+@media(max-width:73rem){.nav-row .desktop-nav{display:none}.nav-row .mobile-menu{display:block}}
