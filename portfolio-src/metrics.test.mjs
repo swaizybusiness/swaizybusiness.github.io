@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compare, hundredths, metrics, formatMetric, weeks } from '../assets/feedlot-metrics.mjs';
+import { compare, compareWithBasis, dataBases, hundredths, metrics, formatMetric, weeks } from '../assets/feedlot-metrics.mjs';
 
 test('displayed benchmark and KPI units are derived from the same underlying synthetic rows', () => {
   assert.deepEqual(metrics(0), [120,840,700]);
@@ -37,4 +37,17 @@ test('reject non-numeric and out-of-range input and show localized signed values
   assert.equal(formatMetric(16,'id',true),'+0,16');
   assert.equal(formatMetric(16,'en',true),'+0.16');
   assert.equal(formatMetric(0,'en',true),'0.00');
+});
+
+test('comparison basis masks only the affected values; missing is not zero', () => {
+  const initial = compare(0,5);
+  assert.deepEqual(compareWithBasis(0,5),{...initial,basis:'aligned'});
+  assert.deepEqual(compareWithBasis(0,5,'weighing'),{...initial,deltas:[null,30,null],basis:'weighing',reading:'basisWeighing'});
+  assert.deepEqual(compareWithBasis(0,5,'dry-matter'),{...initial,values:[136,null,null],deltas:[16,null,null],basis:'dry-matter',reading:'basisMissing'});
+  for (const basis of dataBases) for (let i=0; i<weeks.length; i++) {
+    assert.deepEqual(compareWithBasis(i,i,basis),{...compare(i,i),basis:'same'});
+  }
+  assert.deepEqual(compareWithBasis(5,0,'weighing').deltas,[null,-30,null]);
+  assert.throws(() => compareWithBasis(0,5,'unknown'),RangeError);
+  assert.throws(() => compareWithBasis(0,6,'dry-matter'),RangeError);
 });

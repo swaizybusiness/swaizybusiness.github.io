@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const site = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const mimes = {'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.pdf':'application/pdf','.woff2':'font/woff2','.mp4':'video/mp4','.xml':'application/xml'};
-const routes = ['/', '/case-study/', '/decision-lab/', '/en/', '/en/case-study/', '/en/decision-lab/'];
+const routes = ['/', '/brief/', '/case-study/', '/decision-lab/', '/en/', '/en/brief/', '/en/case-study/', '/en/decision-lab/'];
 
 const server = createServer(async (request, response) => {
   try {
@@ -30,14 +30,14 @@ const server = createServer(async (request, response) => {
   } catch { response.writeHead(500).end(); }
 });
 
-test('Portfolio browser regression', {timeout:60000}, async t => {
+test('Portfolio browser regression', {timeout:90000}, async t => {
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   const base = process.env.PORTFOLIO_TEST_ORIGIN || `http://127.0.0.1:${server.address().port}`;
   let browser;
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
     const seen = new Set();
-    for (const width of [320,390,768,1024,1440]) await t.test(`six pages at ${width}px`, async () => {
+    for (const width of [320,390,768,1024,1440]) await t.test(`${routes.length} pages at ${width}px`, async () => {
       const page = await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
       const errors = [];
       page.on('pageerror',e => errors.push(e.message));
@@ -58,7 +58,7 @@ test('Portfolio browser regression', {timeout:60000}, async t => {
             return {lang:document.documentElement.lang,data:document.querySelector('meta[name="portfolio-release"]')?.content,headers:document.querySelectorAll('h1').length,scroll:document.documentElement.scrollWidth,fit:rect.right<=bounds.right+2,broken,ids,assets,fonts:document.fonts.check('450 32px Newsreader') && document.fonts.check('800 16px Manrope')};
           });
           assert.equal(state.lang,path.startsWith('/en/')?'en':'id',path);
-          assert.match(state.data,/field-dossier$/,path);
+          assert.match(state.data,/fieldbook$/,path);
           assert.equal(state.headers,1,path);
           assert.ok(state.scroll<=width,`${path} overflow: ${state.scroll} > ${width}`);
           assert.ok(state.fit,`${path} heading overlaps graphics at ${width}px`);
@@ -68,6 +68,11 @@ test('Portfolio browser regression', {timeout:60000}, async t => {
           for (const asset of state.assets) seen.add(asset);
           if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && (width === 390 || width === 1440) && !path.startsWith('/en/')) {
             await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`${path.split('/')[1] || 'home'}-${width}.png`)});
+            if (width === 1440 && path === '/') {
+              await page.locator('#profile').evaluate(el => el.scrollIntoView({block:'start'}));
+              await page.waitForFunction(() => document.querySelector('.work-photo img').naturalWidth > 0);
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'home-work-1440.png')});
+            }
           }
         }
         assert.deepEqual(errors,[]);
@@ -116,7 +121,7 @@ test('Portfolio browser regression', {timeout:60000}, async t => {
       } finally { await page.close(); }
     });
 
-    await t.test('KPI lab: default, equal weeks, reversed comparison, exact delta, table and scenarios', async () => {
+    await t.test('KPI lab: before and after changing evidence conditions, same week, reverse comparison, exact delta', async () => {
       const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
       try {
         await page.goto(base+'/decision-lab/');
@@ -133,10 +138,82 @@ test('Portfolio browser regression', {timeout:60000}, async t => {
         await page.locator('#week-to').selectOption('2');
         assert.equal(await fcr.textContent(),'+0,09');
         assert.equal(await page.locator('[data-chart-week="2"]').getAttribute('data-selected'),'to');
+        const basis = page.locator('#data-basis');
+        await basis.selectOption('weighing');
+        assert.equal(await fcr.textContent(),'—');
+        assert.equal(await page.locator('[data-delta="0"]').textContent(),'—');
+        assert.equal(await page.locator('[data-delta="1"]').textContent(),'-0,31');
+        assert.match(await page.locator('[data-reading]').textContent(),/kondisi timbang tidak setara/);
+        await basis.selectOption('dry-matter');
+        assert.equal(await page.locator('[data-value="1"]').textContent(),'—');
+        assert.equal(await page.locator('[data-value="2"]').textContent(),'—');
+        assert.equal(await page.locator('[data-delta="0"]').textContent(),'-0,06');
+        assert.match(await page.locator('[data-reading]').textContent(),/Data kosong bukan nol/);
+        assert.equal(await page.locator('[data-not-shown]').isVisible(),true);
+        if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR) await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'lab-evidence-390.png')});
+        await page.locator('#week-to').selectOption('1');
+        assert.equal(await basis.isDisabled(),true);
+        assert.equal(await fcr.textContent(),'0,00');
+        await page.locator('#week-to').selectOption('2');
+        assert.equal(await basis.isDisabled(),false);
+        await basis.selectOption('aligned');
+        assert.equal(await fcr.textContent(),'+0,09');
+        assert.equal(await page.locator('[data-not-shown]').isVisible(),false);
         await page.locator('.data-table summary').click();
         assert.equal(await page.locator('.data-table tbody tr').count(),6);
-        await page.locator('.scenarios summary').nth(1).click();
-        assert.equal(await page.locator('.scenarios details').nth(1).locator('dd').count(),4);
+      } finally { await page.close(); }
+    });
+
+    await t.test('case study leads to an open replay; choices, feedback, handover and language preserved', async () => {
+      const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      try {
+        await page.goto(base+'/case-study/#cadence');
+        await page.getByRole('link',{name:'Ambil keputusan untuk skenario ini'}).click();
+        await page.waitForURL('**/decision-lab/#feed-refusals');
+        const replay = page.locator('#feed-refusals');
+        await replay.locator('.replay-signal').waitFor();
+        await replay.getByText('Ubah alokasi pakan sekarang',{exact:true}).click();
+        assert.equal(await replay.getByText('Terlalu dini',{exact:true}).isVisible(),true);
+        await replay.getByText('Cocokkan catatan lalu cek pen',{exact:true}).click();
+        assert.equal(await replay.getByText('Terlalu dini',{exact:true}).isVisible(),false);
+        assert.equal(await replay.getByText('Langkah awal yang relevan',{exact:true}).isVisible(),true);
+        assert.equal(await replay.locator('.choice-list details:not([open])>summary svg').first().evaluate(el => getComputedStyle(el).transform),'none');
+        await replay.locator('.replay-notes summary').click();
+        assert.equal(await replay.locator('dd:visible').count(),4);
+        if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR) await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'lab-replay-390.png')});
+        await page.getByRole('link',{name:'English',exact:true}).click();
+        await page.waitForURL('**/en/decision-lab/#feed-refusals');
+        await page.locator('#feed-refusals .replay-signal').waitFor();
+        assert.equal(await page.locator('html').getAttribute('lang'),'en');
+      } finally { await page.close(); }
+    });
+
+    await t.test('recruiter profile: corrected spelling, working share and print action, both print layouts', async () => {
+      const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+      try {
+        await page.addInitScript(() => {
+          window.print = () => { document.body.setAttribute('data-printed','true'); };
+          Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText: async value => { document.body.dataset.shared = value; }}});
+        });
+        for (const [prefix,lang] of [['','id'],['/en','en']]) {
+          await page.goto(base+prefix+'/brief/');
+          const copy=page.locator('[data-copy-link]');
+          await copy.click();
+          await page.waitForFunction(() => !!document.body.dataset.shared);
+          assert.equal(await page.locator('body').getAttribute('data-shared'),`https://swaizybusiness.github.io${prefix}/brief/`);
+          assert.match(await page.locator('.brief-history').textContent(),/PT Duta Raya Propertindo/);
+          await page.locator('[data-print]').click();
+          assert.equal(await page.locator('body').getAttribute('data-printed'),'true');
+          if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR) {
+            const pdf = await page.pdf({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`brief-print-${lang}.pdf`),printBackground:true,preferCSSPageSize:true});
+            assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)??[]).length,1);
+          }
+        }
+        await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('denied'); }; });
+        await page.locator('[data-copy-link]').click();
+        const fallback=page.locator('.share-fallback');
+        await fallback.waitFor();
+        assert.equal(await fallback.inputValue(),'https://swaizybusiness.github.io/en/brief/');
       } finally { await page.close(); }
     });
 
@@ -144,7 +221,7 @@ test('Portfolio browser regression', {timeout:60000}, async t => {
       const page = await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:820},reducedMotion:'reduce'});
       try {
         await page.goto(base+'/en/decision-lab/');
-        assert.equal(await page.locator('h1').textContent(),'Read the numbers. Check the cause.');
+        assert.equal(await page.locator('h1').textContent(),'The numbers changed. Now what?');
         assert.equal(await page.locator('#week-from').isVisible(),false);
         assert.equal(await page.locator('[data-range]').textContent(),'Week 1 → Week 6');
         await page.locator('.data-table summary').click();
@@ -155,7 +232,7 @@ test('Portfolio browser regression', {timeout:60000}, async t => {
       } finally { await page.close(); }
     });
 
-    if (process.env.AXE_PATH) await t.test('automated accessibility scan of all six routes', async () => {
+    if (process.env.AXE_PATH) await t.test('automated accessibility scan of all eight routes', async () => {
       const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
       try {
         for (const path of routes) {

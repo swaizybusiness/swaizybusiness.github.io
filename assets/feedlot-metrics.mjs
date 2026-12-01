@@ -37,6 +37,22 @@ export function compare(from, to) {
   };
 }
 
+export const dataBases = Object.freeze(['aligned', 'weighing', 'dry-matter']);
+
+// The alternate conditions affect only the comparison week. Null is neither zero nor a rounded result.
+export function compareWithBasis(from, to, basis = 'aligned') {
+  if (!dataBases.includes(basis)) throw new RangeError('Unknown comparison basis.');
+  const result = compare(from, to);
+  if (from === to) return { ...result, basis: 'same' };
+  if (basis === 'weighing') {
+    return { ...result, deltas: [null, result.deltas[1], null], reading: 'basisWeighing', basis };
+  }
+  if (basis === 'dry-matter') {
+    return { ...result, values: [result.values[0], null, null], deltas: [result.deltas[0], null, null], reading: 'basisMissing', basis };
+  }
+  return { ...result, basis };
+}
+
 export function formatMetric(value, lang, signed = false) {
   return new Intl.NumberFormat(lang === 'id' ? 'id-ID' : 'en', {
     minimumFractionDigits: 2, maximumFractionDigits: 2,

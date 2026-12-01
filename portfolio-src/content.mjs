@@ -33,7 +33,7 @@ const id = {
   jobs: [
     ['Jul 2024 — sekarang', 'Pasir Tengah Feedlot', 'Supervisor · PT Sumber Daya Multikarya · Cianjur', 'Mengawal prioritas unit, alokasi pakan, pemantauan kondisi ternak, dan kesiapan distribusi. Menjaga isu terbuka tetap terlihat melalui koordinasi tim, eskalasi, dan serah terima shift.'],
     ['Nov 2023 — Jul 2024', 'Rangkasbitung Feedlot', 'Supervisor · PT Sumber Daya Multikarya · Banten', 'Mengawasi unit sekitar 1.500 ekor: pemberian pakan, sanitasi, pemantauan ternak, penanganan, pencatatan, dan penerapan standar kesejahteraan hewan.'],
-    ['Mar 2021 — Sep 2023', 'PT Duta Raya Properindo', 'Operational Manager · Proyek perumahan · Bekasi', 'Mengelola koordinasi harian, alokasi sumber daya, mutu, dan jadwal pekerjaan bersama tim pengembangan, pemasaran, dan keuangan.'],
+    ['Mar 2021 — Sep 2023', 'PT Duta Raya Propertindo', 'Operational Manager · Proyek perumahan · Bekasi', 'Mengelola koordinasi harian, alokasi sumber daya, mutu, dan jadwal pekerjaan bersama tim pengembangan, pemasaran, dan keuangan.'],
     ['Jun — Jul 2022', 'Rangkasbitung Feedlot', 'Magang · PT Sumber Daya Multikarya', 'Membangun dasar praktik lapangan melalui distribusi pakan, observasi kesehatan, kebersihan kandang, dan pemindahan ternak.'],
   ],
   expertiseKicker: 'Cara kerja', expertiseTitle: 'Yang saya kendalikan di lapangan.',
@@ -155,7 +155,7 @@ const en = {
   jobs: [
     ['Jul 2024 — present', 'Pasir Tengah Feedlot', 'Supervisor · PT Sumber Daya Multikarya · Cianjur', 'Oversee daily priorities, feed allocation, cattle observation, and dispatch readiness. Keep open issues visible through coordination, escalation, and shift handovers.'],
     ['Nov 2023 — Jul 2024', 'Rangkasbitung Feedlot', 'Supervisor · PT Sumber Daya Multikarya · Banten', 'Supervised a unit of about 1,500 head, covering feed delivery, sanitation, cattle observation, handling, recordkeeping, and animal welfare standards.'],
-    ['Mar 2021 — Sep 2023', 'PT Duta Raya Properindo', 'Operational Manager · Residential projects · Bekasi', 'Managed daily coordination, resource allocation, quality, and schedules alongside development, marketing, and finance teams.'],
+    ['Mar 2021 — Sep 2023', 'PT Duta Raya Propertindo', 'Operational Manager · Residential projects · Bekasi', 'Managed daily coordination, resource allocation, quality, and schedules alongside development, marketing, and finance teams.'],
     ['Jun — Jul 2022', 'Rangkasbitung Feedlot', 'Intern · PT Sumber Daya Multikarya', 'Built a practical foundation through feed distribution, health observation, pen sanitation, and cattle movement.'],
   ],
   expertiseKicker: 'How I work', expertiseTitle: 'What I oversee on the ground.',

@@ -35,7 +35,7 @@ This website is designed as a professional proof system: not only a visual CV, b
 
 ## Portfolio pages and local development
 
-The homepage, public Pasir Tengah case study, and interactive Feedlot Decision Lab have separate static Indonesian and English URLs. The lab uses synthetic teaching data only. It does not store visitor data or make outbound requests.
+The homepage, 60-second recruiter brief, public Pasir Tengah case study, and interactive Feedlot Decision Lab have separate static Indonesian and English URLs. The brief is designed to print on one A4 page. The lab uses synthetic teaching data only and lets readers change the comparison basis or explore alternative choices in three fictional scenarios. It does not store visitor data or make outbound requests.
 
 Build the pages with Node.js 22+ (there is no runtime or build package dependency):
 
@@ -46,6 +46,6 @@ node --test portfolio-src/metrics.test.mjs
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/`. Edit localized content in `portfolio-src/content.mjs` and the layout in `portfolio-src/render.mjs`, then regenerate the committed HTML and sitemap. Shared browser assets are `assets/portfolio.css`, `assets/portfolio.mjs`, and `assets/feedlot-metrics.mjs`. The two self-hosted fonts are distributed under their OFL licenses in `assets/fonts/`. The separate `/cattle-economics/` and `/feedlot/` pages are not built by the portfolio renderer.
+Open `http://localhost:8000/`. Edit localized content in `portfolio-src/content.mjs` and `portfolio-src/fieldbook.mjs`, and the layout in `portfolio-src/render.mjs`, then regenerate the committed HTML and sitemap. Shared browser assets are `assets/portfolio.css`, `assets/portfolio.mjs`, and `assets/feedlot-metrics.mjs`. The two self-hosted fonts are distributed under their OFL licenses in `assets/fonts/`. The separate `/cattle-economics/` and `/feedlot/` pages are not built by the portfolio renderer.
 
 Optional browser regression: with Playwright and its Chromium browser installed, `node --test portfolio-src/browser.test.mjs`. Set `AXE_PATH` to a local axe-core script to include the automated accessibility scan, or `PORTFOLIO_TEST_ORIGIN` to test an already deployed copy.
