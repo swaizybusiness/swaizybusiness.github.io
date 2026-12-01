@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { open, stat } from 'node:fs/promises';
+import { resolve, sep, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const site = resolve(fileURLToPath(new URL('../', import.meta.url)));
+const mimes = {'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.pdf':'application/pdf','.woff2':'font/woff2','.mp4':'video/mp4','.xml':'application/xml'};
+const routes = ['/', '/case-study/', '/decision-lab/', '/en/', '/en/case-study/', '/en/decision-lab/'];
+
+const server = createServer(async (request, response) => {
+  try {
+    const url = new URL(request.url,'http://localhost');
+    let file = resolve(site, `.${decodeURIComponent(url.pathname)}`);
+    if (file !== site && !file.startsWith(site + sep)) return response.writeHead(400).end();
+    const isDir = (await stat(file).catch(() => null))?.isDirectory();
+    if (isDir && !url.pathname.endsWith('/')) return response.writeHead(301,{Location:`${url.pathname}/${url.search}`}).end();
+    if (isDir) file = join(file,'index.html');
+    let handle = await open(file).catch(() => null);
+    const status = handle ? 200 : 404;
+    if (!handle) { file = join(site,'404.html'); handle = await open(file); }
+    response.writeHead(status,{'Content-Type':mimes[extname(file)] ?? 'application/octet-stream'});
+    const stream = handle.createReadStream();
+    response.on('close', () => stream.destroy());
+    stream.pipe(response);
+  } catch { response.writeHead(500).end(); }
+});
+
+test('Portfolio browser regression', {timeout:60000}, async t => {
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  const base = process.env.PORTFOLIO_TEST_ORIGIN || `http://127.0.0.1:${server.address().port}`;
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+    const seen = new Set();
+    for (const width of [320,390,768,1024,1440]) await t.test(`six pages at ${width}px`, async () => {
+      const page = await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+      const errors = [];
+      page.on('pageerror',e => errors.push(e.message));
+      try {
+        for (const path of routes) {
+          const resp = await page.goto(base + path,{waitUntil:'networkidle'});
+          assert.equal(resp.status(),200,path);
+          const state = await page.evaluate(async () => {
+            await document.fonts.ready;
+            const h = document.querySelector('h1');
+            const range = document.createRange();
+            range.selectNodeContents(h);
+            const rect = range.getBoundingClientRect();
+            const bounds = h.closest('.hero-copy').getBoundingClientRect();
+            const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
+            const broken = [...document.querySelectorAll('a[href*="#"]')].map(a => new URL(a.href)).filter(u => u.pathname === location.pathname && u.hash && !document.getElementById(u.hash.slice(1))).map(u => u.hash);
+            const assets = [...document.querySelectorAll('a[href],img[src],video[poster],source[src],link[rel="stylesheet"],link[rel="preload"],script[src]')].map(e => new URL(e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('poster'),location.href)).filter(u => u.origin === location.origin).map(u => u.pathname);
+            return {lang:document.documentElement.lang,data:document.querySelector('meta[name="portfolio-release"]')?.content,headers:document.querySelectorAll('h1').length,scroll:document.documentElement.scrollWidth,fit:rect.right<=bounds.right+2,broken,ids,assets,fonts:document.fonts.check('450 32px Newsreader') && document.fonts.check('800 16px Manrope')};
+          });
+          assert.equal(state.lang,path.startsWith('/en/')?'en':'id',path);
+          assert.match(state.data,/field-dossier$/,path);
+          assert.equal(state.headers,1,path);
+          assert.ok(state.scroll<=width,`${path} overflow: ${state.scroll} > ${width}`);
+          assert.ok(state.fit,`${path} heading overlaps graphics at ${width}px`);
+          assert.deepEqual(state.broken,[],path);
+          assert.equal(new Set(state.ids).size,state.ids.length,path);
+          assert.ok(state.fonts,path);
+          for (const asset of state.assets) seen.add(asset);
+          if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && (width === 390 || width === 1440) && !path.startsWith('/en/')) {
+            await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`${path.split('/')[1] || 'home'}-${width}.png`)});
+          }
+        }
+        assert.deepEqual(errors,[]);
+      } finally { await page.close(); }
+    });
+
+    await t.test('public assets and legacy URLs', async () => {
+      const targets = [...seen,'/sitemap.xml','/feedlot/','/cattle-economics/','/assets/portfolio-cover.jpg'];
+      for (const target of new Set(targets)) {
+        const res = await fetch(base+target,{headers:{Range:'bytes=0-25'}});
+        assert.ok([200,206].includes(res.status),`${target} returned ${res.status}`);
+        await res.body?.cancel();
+      }
+      assert.equal((await fetch(base+'/not-a-portfolio-page/')).status,404);
+    });
+
+    await t.test('mobile navigation, cross-language deep link, keyboard photo dialog, both CV downloads', async () => {
+      const page = await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true,reducedMotion:'reduce'});
+      try {
+        await page.goto(base+'/');
+        await page.locator('.mobile-menu summary').click();
+        assert.equal(await page.locator('.mobile-menu').getAttribute('open'),'');
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('.mobile-menu').getAttribute('open'),null);
+        assert.equal(await page.locator('.mobile-menu summary').evaluate(el => el === document.activeElement),true);
+        await page.locator('.mobile-menu summary').click();
+        await page.locator('.mobile-menu').getByRole('link',{name:'Dokumentasi'}).click();
+        await page.waitForURL('**/#evidence');
+        assert.equal(await page.locator('.mobile-menu').getAttribute('open'),null);
+        const y = await page.locator('#evidence').evaluate(e => e.getBoundingClientRect().top);
+        assert.ok(y>0 && y<150,`anchor behind header (${y})`);
+        const photo = page.locator('[data-gallery]').first();
+        await photo.focus(); await photo.press('Enter');
+        assert.equal(await page.locator('dialog').evaluate(d => d.open),true);
+        assert.equal(await page.locator('.dialog-close').evaluate(el => el === document.activeElement),true);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.querySelector('dialog').open && document.activeElement.hasAttribute('data-gallery'));
+        await page.getByRole('link',{name:'English',exact:true}).click();
+        await page.waitForURL('**/en/#evidence');
+        assert.equal(await page.locator('html').getAttribute('lang'),'en');
+        for (const [label,file] of [['English CV','English'],['Indonesian CV','Indonesia']]) {
+          const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:label,exact:true}).click()]);
+          assert.equal(download.suggestedFilename(),`CV-Pramudya-Duta-${file}.pdf`);
+          assert.equal(await download.failure(),null);
+        }
+      } finally { await page.close(); }
+    });
+
+    await t.test('KPI lab: default, equal weeks, reversed comparison, exact delta, table and scenarios', async () => {
+      const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      try {
+        await page.goto(base+'/decision-lab/');
+        await page.locator('#week-from').waitFor();
+        const fcr = page.locator('[data-delta="2"]');
+        assert.equal(await fcr.textContent(),'-0,60');
+        await page.locator('#week-from').selectOption('5');
+        assert.equal(await fcr.textContent(),'0,00');
+        assert.match(await page.locator('[data-reading]').textContent(),/pilihan sama/i);
+        await page.locator('#week-to').selectOption('0');
+        assert.equal(await fcr.textContent(),'+0,60');
+        assert.match(await page.locator('[data-reading]').textContent(),/lebih tinggi/i);
+        await page.locator('#week-from').selectOption('1');
+        await page.locator('#week-to').selectOption('2');
+        assert.equal(await fcr.textContent(),'+0,09');
+        assert.equal(await page.locator('[data-chart-week="2"]').getAttribute('data-selected'),'to');
+        await page.locator('.data-table summary').click();
+        assert.equal(await page.locator('.data-table tbody tr').count(),6);
+        await page.locator('.scenarios summary').nth(1).click();
+        assert.equal(await page.locator('.scenarios details').nth(1).locator('dd').count(),4);
+      } finally { await page.close(); }
+    });
+
+    await t.test('content and fallback links still work without JavaScript', async () => {
+      const page = await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:820},reducedMotion:'reduce'});
+      try {
+        await page.goto(base+'/en/decision-lab/');
+        assert.equal(await page.locator('h1').textContent(),'Read the numbers. Check the cause.');
+        assert.equal(await page.locator('#week-from').isVisible(),false);
+        assert.equal(await page.locator('[data-range]').textContent(),'Week 1 → Week 6');
+        await page.locator('.data-table summary').click();
+        assert.equal(await page.locator('table').isVisible(),true);
+        await page.getByRole('link',{name:'Bahasa Indonesia',exact:true}).click();
+        await page.waitForURL('**/decision-lab/');
+        assert.equal(await page.locator('html').getAttribute('lang'),'id');
+      } finally { await page.close(); }
+    });
+
+    if (process.env.AXE_PATH) await t.test('automated accessibility scan of all six routes', async () => {
+      const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+      try {
+        for (const path of routes) {
+          await page.goto(base+path,{waitUntil:'networkidle'});
+          await page.addScriptTag({path:process.env.AXE_PATH});
+          const violations = await page.evaluate(async () => (await window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','best-practice']}})).violations.map(({id,nodes}) => [id,nodes.map(n=>n.target)]));
+          assert.deepEqual(violations,[],path);
+        }
+      } finally { await page.close(); }
+    });
+  } finally { await browser?.close(); server.closeAllConnections(); await new Promise(r=>server.close(r)); }
+});
