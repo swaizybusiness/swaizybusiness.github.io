@@ -1,18 +1,18 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { languages } from './content.mjs';
 import { fieldbook } from './fieldbook.mjs';
-import { proofroom } from './proofroom-copy.mjs';
-import { proofRoomPage, proofTeaser } from './proofroom-render.mjs';
-import { briefing } from './interview-content.mjs';
-import { interviewPage } from './interview-render.mjs';
-import { weeks, metrics, compare, formatMetric, dataBases } from '../assets/feedlot-metrics.mjs';
 
-const release = '20261202-interview-brief';
+const release = '20261202-editorial-profile';
 const origin = 'https://swaizybusiness.github.io';
 const linkedIn = 'https://www.linkedin.com/in/pramudya-duta-profile';
 const email = 'pramudyaduta9@gmail.com';
 const whatsapp = 'https://wa.me/628111202401';
-const pages = { home: '', brief: 'brief/', case: 'case-study/', proof: 'evidence-room/', lab: 'decision-lab/', interview: 'interview/' };
+const pages = { home: '', brief: 'brief/', case: 'case-study/' };
+const legacyPages = {
+  'decision-lab/': ['case', '#operating-system'],
+  'evidence-room/': ['case', '#cadence'],
+  'interview/': ['home', '#experience'],
+};
 const copy = lang => ({ ...languages[lang], ...fieldbook[lang] });
 const route = (lang, page = 'home') => `/${lang === 'en' ? 'en/' : ''}${pages[page]}`;
 const asset = (name) => `/assets/${name}`;
@@ -35,9 +35,8 @@ const person = (lang) => ({
 
 function pageHead(lang, page) {
   const d = copy(lang);
-  const specialized = {proof:proofroom[lang],interview:briefing[lang]}[page];
-  const title = specialized?.title ?? d[page === 'home' ? 'homeTitle' : `${page}Meta`];
-  const desc = specialized?.description ?? d[`${page}Description`];
+  const title = d[page === 'home' ? 'homeTitle' : `${page}Meta`];
+  const desc = d[`${page}Description`];
   const url = `${origin}${route(lang,page)}`;
   const image = `${origin}${asset('portfolio-cover.jpg')}`;
   const schema = page === 'home' ? {'@context':'https://schema.org','@type':'ProfilePage',url,inLanguage:lang,mainEntity:person(lang)} :
@@ -62,8 +61,6 @@ function pageHead(lang, page) {
   <link rel="preload" href="${asset('fonts/newsreader.woff2')}" as="font" type="font/woff2" crossorigin>
   ${heroImg ? `<link rel="preload" href="${asset(`optimized/${heroImg}.webp`)}" as="image" type="image/webp" fetchpriority="high">` : ''}
   <link rel="stylesheet" href="${asset('portfolio.css')}?v=${release}">
-  ${page === 'proof' ? `<link rel="stylesheet" href="${asset('proof-room.css')}?v=${release}">` : ''}
-  ${page === 'interview' ? `<link rel="stylesheet" href="${asset('interview.css')}?v=${release}">` : ''}
   <meta property="og:type" content="${page === 'home' ? 'profile' : page === 'case' ? 'article' : 'website'}">
   <meta property="og:title" content="${e(title)}">
   <meta property="og:description" content="${e(desc)}">
@@ -84,7 +81,7 @@ function pageHead(lang, page) {
 
 function header(lang, page) {
   const d = copy(lang);
-  const nav = [[route(lang,'brief'),'brief',d.routes[0]],[`${route(lang)}#experience`,'experience',d.routes[1]],[route(lang,'case'),'case',d.routes[2]],[route(lang,'proof'),'proof',proofroom[lang].nav],[route(lang,'lab'),'lab',d.routes[3]],[`${route(lang)}#evidence`,'evidence',d.routes[4]]].map(([url,key,label]) =>
+  const nav = [[route(lang,'brief'),'brief',d.briefLabel],[`${route(lang)}#experience`,'experience',d.experienceKicker],[route(lang,'case'),'case',d.workNav],[`${route(lang)}#evidence`,'evidence',d.fieldNav]].map(([url,key,label]) =>
     `<a href="${url}"${page === key ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('');
   return `<a href="#main" class="skip-link">${e(d.skip)}</a>
   <header class="site-header" id="siteHeader"><div class="wrap nav-row">
@@ -101,7 +98,7 @@ function sectionHead(kicker, title, intro = '') {
 }
 
 function chapterRail(d, title, labels, paths) {
-  return `<div class="chapter-bar"><nav class="wrap chapter-grid" aria-label="${e(d.pageIndex)}"><div>${tag(d.pageIndex)}<strong>${e(title)}</strong></div><ol>${labels.map((label,i) => `<li><a href="${e(paths[i])}"><span aria-hidden="true">0${i+1}</span>${e(label)}${icon('down')}</a></li>`).join('')}</ol></nav></div>`;
+  return `<div class="chapter-bar"><nav class="wrap chapter-grid" aria-label="${e(d.pageIndex)}"><div>${tag(d.pageIndex)}<strong>${e(title)}</strong></div><ol>${labels.map((label,i) => `<li><a href="${e(paths[i])}">${e(label)}</a></li>`).join('')}</ol></nav></div>`;
 }
 
 function proofStats(d) {
@@ -117,22 +114,11 @@ function fieldGallery(d, indexes = [0, 1, 2, 3]) {
   }).join('')}</div>`;
 }
 
-function chart(d, lang, preview = false) {
-  const min = 6, max = 7.2;
-  const cx = i => 55 + i * 66;
-  const rawFcr = i => weeks[i][1] / weeks[i][0];
-  const cy = i => 112 - (rawFcr(i) - min) * 84 / (max-min);
-  const points = weeks.map((_,i) => `${cx(i)},${cy(i).toFixed(2)}`);
-  const labels = preview ? '' : [7.2,6.6,6].map((y,i) => `<text x="8" y="${32 + i*42}">${e(formatMetric(Math.round(y*100),lang))}</text>`).join('');
-  return `<figure class="${preview ? 'chart-mini' : 'chart'}"><figcaption><span>${e(d.chartLabel)}</span><small>${e(preview ? d.synthetic : d.baseline)}</small></figcaption>
-  <svg viewBox="0 0 420 147" aria-hidden="true" class="fcr-chart"><path class="grid-line" d="M50 28h346m-346 42h346m-346 42h346"/>${labels}<path class="trend-area" d="M${cx(0)} 112 L${points.join(' L')} L${cx(weeks.length-1)} 112 Z"/><polyline class="trend-line" points="${points.join(' ')}"/>${weeks.map((_,i) => `<circle class="trend-dot" cx="${cx(i)}" cy="${cy(i).toFixed(2)}" r="4.4"${preview ? '' : ` data-chart-week="${i}"`} /><text x="${cx(i)}" y="135" text-anchor="middle">${lang === 'id' ? 'M' : 'W'}${i+1}</text>`).join('')}</svg></figure>`;
-}
-
 function contact(lang, page) {
   const d = copy(lang);
   return `<section class="contact-section" id="contact"><div class="wrap contact-grid"><div>${tag(d.contactKicker)}<h2>${e(d.contactTitle)}</h2><p>${e(d.contactIntro)}</p><div class="actions">${link(`mailto:${email}`,d.contactEmail,{variant:'primary',glyph:'mail'})}${link(linkedIn,'LinkedIn',{glyph:'out',attrs:newTab})}</div></div><div class="contact-side"><a href="mailto:${email}"><span>Email</span><strong>${email}</strong></a><a href="${whatsapp}" ${newTab}><span>WhatsApp</span><strong>${lang === 'id' ? 'Hubungi saya' : 'Message me'}</strong>${icon('out')}</a><div class="cv-switch"><span>Curriculum vitae</span>${cv(lang,lang === 'id' ? d.cvID : d.cvEN,'outline')}${cv(lang === 'id' ? 'en' : 'id',lang === 'id' ? d.cvEN : d.cvID,'outline')}</div></div></div></section>
   </main>
-  <footer><div class="wrap footer-row"><a href="${route(lang)}" class="brand"><span class="brand-mark" aria-hidden="true">PD</span><span>Pramudya Duta</span></a><p>© 2026 Pramudya Duta · ${e(d.footerCopy)}</p><nav aria-label="${e(d.workKicker)}"><a href="${route(lang,'brief')}">${e(d.briefLabel)}</a><a href="#top" class="back-top">${e(d.back)} ${icon('up')}</a></nav></div></footer>
+  <footer><div class="wrap footer-row"><a href="${route(lang)}" class="brand"><span class="brand-mark" aria-hidden="true">PD</span><span>Pramudya Duta</span></a><p>© 2026 Pramudya Duta · ${e(d.footerCopy)}</p><nav aria-label="${e(d.footerNav)}"><a href="${route(lang,'brief')}">${e(d.briefLabel)}</a><a href="#top" class="back-top">${e(d.back)} ${icon('up')}</a></nav></div></footer>
   ${page === 'home' || page === 'case' ? `<dialog class="photo-dialog" aria-label="${e(d.fieldNote)}"><button class="dialog-close" aria-label="${e(d.close)}" type="button">${icon('close')}</button><figure><img alt=""><figcaption></figcaption></figure></dialog>` : ''}
   <script type="module" src="${asset('portfolio.mjs')}?v=${release}"></script>`;
 }
@@ -142,23 +128,20 @@ function home(lang) {
   return `<main id="main" tabindex="-1">
     <div class="hero-stage"><section class="hero wrap" id="top">
       <div class="hero-copy">${tag(`${d.portfolio} · Indonesia`)}<h1>Pramudya<br><em>Duta.</em></h1><p class="role">Feedlot Operations Supervisor</p><p class="hero-headline">${e(d.heroHeadline)}</p><p class="hero-intro">${e(d.heroIntro)}</p>
-      <div class="actions">${link(route(lang,'brief'),d.briefCta,{variant:'primary'})}${cv(lang,null,'outline')}${link(route(lang,'interview'),briefing[lang].nav,{variant:'outline'})}</div></div>
+      <div class="actions">${link('#experience',d.experienceCta,{variant:'primary',glyph:''})}${cv(lang,null,'outline')}</div></div>
       <figure class="hero-visual home-visual">${img('field-cattle',675,1200,d.heroPhoto,'fetchpriority="high"')}
         <figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption>
         <div class="assignment">${img('profile-formal',720,1021,d.portrait,'loading="eager"')}<div><span>${e(d.posting)}</span><strong>Pasir Tengah Feedlot</strong><small>PT Sumber Daya Multikarya</small></div></div>
       </figure>
     </section></div>
     <section class="proof-band" id="proof" aria-label="${e(d.proofTitle)}"><div class="wrap"><div class="band-title"><strong>${e(d.proofTitle)}</strong><span>${e(d.proofNote)}</span></div>${proofStats(d)}<p class="footnote">${e(d.contextShort)}</p></div></section>
-    <section class="paper page-section" id="profile"><div class="wrap">${sectionHead(d.workKicker,d.workTitle,d.workIntro)}
-      ${proofTeaser(lang,{e,link,route})}
-      <div class="work-grid triptych"><article class="work-card brief-card"><div class="work-mini-profile"><div class="paper-portrait">${img('profile-formal',720,1021,d.portrait)}</div><div><small>PRAMUDYA DUTA</small><strong>Feedlot Operations</strong><span>Pasir Tengah · Rangkasbitung</span></div><b aria-hidden="true">01</b></div><div class="work-content">${tag(d.workBrief[0])}<h3>${e(d.workBrief[1])}</h3><p>${e(d.workBrief[2])}</p>${link(route(lang,'brief'),d.briefCta,{variant:'inline'})}</div></article>
-      <article class="work-card case-card"><div class="work-photo">${img('market-ready',900,1200,d.casePhoto)}</div><div class="work-content">${tag(d.workCaseLabel)}<h3>${e(d.workCaseTitle)}</h3><p>${e(d.workCaseBody)}</p>${link(route(lang,'case'),d.caseCta,{variant:'inline'})}</div></article>
-      <article class="work-card lab-card"><div class="work-chart">${chart(d,lang,true)}</div><div class="work-content">${tag(d.workLabLabel)}<h3>${e(d.workLabTitle)}</h3><p>${e(d.workLabBody)}</p>${link(route(lang,'lab'),d.labCta,{variant:'inline'})}</div></article></div>
-    </div></section>
-    <section class="paper page-section experience-section" id="experience"><div class="wrap">${sectionHead(d.experienceKicker,d.experienceTitle,d.experienceIntro)}
+    <section class="paper page-section" id="experience"><div class="wrap">${sectionHead(d.experienceKicker,d.experienceTitle,d.experienceIntro)}
       <ol class="timeline">${d.jobs.map(([period,title,role,body],i) => `<li><div class="timeline-period"><span>${e(period)}</span>${i === 0 ? `<b>${e(d.current)}</b>` : ''}</div><div><h3>${e(title)}</h3><p class="job-role">${e(role)}</p><p>${e(body)}</p></div></li>`).join('')}</ol>
     </div></section>
-    <section class="soft-paper page-section" id="expertise"><div class="wrap">${sectionHead(d.expertiseKicker,d.expertiseTitle)}<div class="discipline-grid">${d.expertise.map(([title,body],i) => `<article><span class="ordinal" aria-hidden="true">0${i+1}</span><h3>${e(title)}</h3><p>${e(body)}</p></article>`).join('')}</div></div></section>
+    <section class="soft-paper page-section" id="profile"><div class="wrap" id="expertise">${sectionHead(d.expertiseKicker,d.expertiseTitle)}
+      <div class="discipline-grid">${d.expertise.map(([title,body]) => `<article><h3>${e(title)}</h3><p>${e(body)}</p></article>`).join('')}</div>
+      <aside class="work-note" aria-labelledby="work-note-title"><div>${tag(d.workCaseLabel)}<h3 id="work-note-title">${e(d.workCaseTitle)}</h3><p>${e(d.workCaseBody)}</p></div>${link(route(lang,'case'),d.caseCta,{variant:'inline',glyph:''})}</aside>
+    </div></section>
     <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d)}
       <div class="film"><video controls playsinline preload="none" poster="${asset('optimized/handling-poster.webp')}" width="478" height="850" aria-label="${e(d.videoTitle)}" aria-describedby="film-description"><source src="${asset('DocumentVideo3.mp4')}" type="video/mp4">${e(d.videoFallback)}</video><div>${tag(d.fieldNote)}<h3>${e(d.videoTitle)}</h3><p>${e(d.videoCopy)}</p><p class="film-description" id="film-description">${e(d.videoCaption)}</p></div></div>
     </div></section>
@@ -169,14 +152,15 @@ function home(lang) {
 function caseStudy(lang) {
   const d = copy(lang);
   return `<main id="main" tabindex="-1">
-    <div class="hero-stage"><section class="hero sub-hero wrap" id="top"><div class="hero-copy">${tag(d.caseKicker)}<h1>${e(d.caseTitle)}</h1><p class="hero-intro">${e(d.caseIntro)}</p><div class="actions">${link('#operating-system',d.caseAnchor,{variant:'primary',glyph:'down'})}${link(route(lang,'brief'),d.briefLabel,{glyph:'back'})}</div></div><figure class="hero-visual case-visual">${img('market-ready',900,1200,d.casePhoto,'fetchpriority="high"')}<figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption></figure></section></div>
+    <div class="hero-stage"><section class="hero sub-hero wrap" id="top"><div class="hero-copy">${tag(d.caseKicker)}<h1>${e(d.caseTitle)}</h1><p class="hero-intro">${e(d.caseIntro)}</p><div class="actions">${link('#challenge',d.caseAnchor,{variant:'primary',glyph:''})}${link(route(lang,'brief'),d.briefLabel,{glyph:''})}</div></div><figure class="hero-visual case-visual">${img('market-ready',900,1200,d.casePhoto,'fetchpriority="high"')}<figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption></figure></section></div>
     <section class="proof-band" id="scope" aria-label="${e(d.challengeKicker)}"><div class="wrap"><dl class="case-facts">${d.caseFacts.map(([title,value]) => `<div><dt>${e(title)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl><p class="footnote">${e(d.contextShort)}</p></div></section>
     ${chapterRail(d,d.indexCaseTitle,d.chapterCase,['#challenge','#operating-system','#cadence','#evidence'])}
     <section class="paper page-section" id="challenge"><div class="wrap">${sectionHead(d.challengeKicker,d.challengeTitle,d.challengeBody)}<div class="scope-grid">${d.caseScope.map(([title,body]) => `<article><h3>${e(title)}</h3><p>${e(body)}</p></article>`).join('')}</div></div></section>
-    <section class="soft-paper page-section" id="operating-system"><div class="wrap">${sectionHead(d.methodKicker,d.methodTitle,d.methodIntro)}<ol class="method-grid">${d.steps.map(([title,body],i) => `<li><span class="ordinal" aria-hidden="true">0${i+1}</span><h3>${e(title)}</h3><p>${e(body)}</p></li>`).join('')}</ol></div></section>
-    <section class="paper page-section" id="cadence"><div class="wrap">${sectionHead(d.cadenceKicker,d.cadenceTitle)}<div class="decision-layout"><article class="decision-block"><p class="status-label">${e(d.cadenceLabel)}</p><dl>${d.cadence.map(([title,body],i) => `<div><dt><span aria-hidden="true">0${i+1}</span>${e(title)}</dt><dd>${e(body)}</dd></div>`).join('')}</dl>${link(`${route(lang,'lab')}#feed-refusals`,d.tryCase,{variant:'inline'})}</article><div class="handover"><p class="eyebrow">${e(d.closeLoopLabel)}</p><h3>${e(d.closeLoopTitle)}</h3><dl>${d.handover.map(([title,body]) => `<div><dt>${e(title)}</dt><dd>${e(body)}</dd></div>`).join('')}</dl><p class="footnote">${e(d.closeLoopNote)}</p></div></div></div></section>
-    <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d,[0,1,2])}</div></section>
-    <section class="paper page-section" id="capability"><div class="wrap">${sectionHead(d.capabilityKicker,d.capabilityTitle,d.capabilityCopy)}<div class="actions">${link(route(lang,'interview'),briefing[lang].nav,{variant:'inline'})}</div></div></section>
+    <section class="soft-paper page-section" id="operating-system"><div class="wrap">${sectionHead(d.methodKicker,d.methodTitle)}
+      <div class="work-narrative"><div class="narrative-copy">${d.methodCopy.map(paragraph=>`<p>${e(paragraph)}</p>`).join('')}</div>
+      <aside class="handover" id="cadence" aria-labelledby="handover-title">${tag(d.closeLoopLabel)}<h3 id="handover-title">${e(d.closeLoopTitle)}</h3><p>${e(d.closeLoopIntro)}</p><dl>${d.handover.map(([title,body]) => `<div><dt>${e(title)}</dt><dd>${e(body)}</dd></div>`).join('')}</dl></aside></div>
+    </div></section>
+    <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d,[0,1,2])}<p class="footnote" id="capability">${e(d.publicNote)}</p></div></section>
   ${contact(lang,'case')}`;
 }
 
@@ -190,44 +174,32 @@ function brief(lang) {
         <div class="brief-tools"><div class="actions">${cv(lang,null,'primary')}<button class="button outline" data-print type="button" hidden>${e(d.briefPrint)}${icon('download')}</button><button class="button outline" data-copy-link="${e(url)}" type="button" hidden>${e(d.briefShare)}${icon('out')}</button></div><p class="share-status" data-copy-status data-copied="${e(d.briefCopied)}" data-fallback="${e(d.briefCopyFallback)}" role="status"></p><input class="share-fallback" aria-label="${e(d.briefShare)}" type="text" value="${e(url)}" readonly hidden></div>
         <div class="brief-quick"><section aria-labelledby="brief-context"><h2 id="brief-context">${e(d.briefHighlights)}</h2>${proofStats(d)}<p class="footnote">${e(d.contextShort)}</p></section></div>
         <div class="brief-body"><section class="brief-history" aria-labelledby="brief-history"><h2 id="brief-history">${e(d.briefHistory)}</h2><ol>${d.jobs.slice(0,3).map(([period,title,role]) => `<li><span>${e(period)}</span><strong>${e(title)}</strong><p>${e(role)}</p></li>`).join('')}</ol></section>
-          <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><p>${e(d.briefLook)}</p><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.routes[2])}</b><small>${e(d.styleCase)} · Pasir Tengah</small></span>${icon('forward')}</a><a href="${route(lang,'proof')}"><span><b>${e(proofroom[lang].nav)}</b><small>H−1 · ${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang,'lab')}"><span><b>${e(d.routes[3])}</b><small>${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small>${e(d.briefResearch)}</small></span>${icon('forward')}</a></div></section></div>
+          <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.workNav)} · Pasir Tengah</b><small>${e(d.briefWork)}</small></span></a><a href="${route(lang)}#evidence"><span><b>${e(d.fieldNote)}</b><small>${e(d.briefField)}</small></span></a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small>${e(d.briefResearch)}</small></span></a></div></section></div>
         <div class="brief-signoff"><div><strong>${e(d.briefDirection)}</strong><p>${e(d.briefMethod)}</p></div><a href="mailto:${email}">${email}</a><p class="brief-print-url">${e(url)}</p></div>
       </article>
-      <div class="brief-actions">${tag(d.briefLabel)}<h2>${e(briefing[lang].homeTeaser)}</h2><p>${e(briefing[lang].homeNote)}</p><div class="actions">${link(route(lang,'interview'),briefing[lang].nav,{variant:'primary'})}${link(route(lang,'case'),d.caseCta,{variant:'outline'})}${link(route(lang,'lab'),d.labCta,{variant:'outline'})}</div>${link('#contact',d.contactEmail,{variant:'inline',glyph:'mail'})}</div>
     </div></div>
   ${contact(lang,'brief')}`;
 }
 
-function replayCards(d) {
-  return `<div class="scenarios replay-list">${d.scenarios.map(([title,...lines],i) => {
-    const {slug,clues,choices}=d.replays[i];
-    return `<details data-replay id="${slug}"><summary><span class="ordinal" aria-hidden="true">0${i+1}</span><span>${e(title)}</span>${icon('plus')}</summary><div class="replay-content"><div class="replay-setup"><p class="status-label">${e(d.synthetic)}</p><p class="replay-signal">${e(lines[0])}</p><p class="replay-label">${e(d.fieldCluesLabel)}</p><ul>${clues.map(item => `<li>${e(item)}</li>`).join('')}</ul></div><div class="replay-decision"><h3>${e(d.optionKicker)}</h3><p>${e(d.optionIntro)}</p><ol class="choice-list">${choices.map(([label,status,reason],j) => `<li><details name="${slug}-choice"><summary><span aria-hidden="true">${'ABC'[j]}</span><b>${e(label)}</b>${icon('plus')}</summary><div class="choice-reason"><strong>${e(status)}</strong><p>${e(reason)}</p></div></details></li>`).join('')}</ol></div><details class="replay-notes"><summary>${e(d.revealReason)}${icon('plus')}</summary><dl>${lines.map((body,j) => `<div><dt>${e(d.scenarioLabels[j])}</dt><dd>${e(body)}</dd></div>`).join('')}</dl></details></div></details>`;
-  }).join('')}</div>`;
-}
-
-function lab(lang) {
+function movedPage(lang, page, fragment) {
   const d = copy(lang);
-  const first = 0, last = weeks.length-1;
-  const initial = compare(first,last);
-  const options = idx => weeks.map((_,i) => `<option value="${i}"${idx === i ? ' selected' : ''}>${e(d.week)} ${i+1}</option>`).join('');
-  return `<main id="main" tabindex="-1">
-    <div class="hero-stage"><section class="hero lab-hero wrap" id="top"><div class="hero-copy">${tag(d.labKicker)}<h1>${e(d.labTitle)}</h1><p class="hero-intro">${e(d.labIntro)}</p><p class="notice">${e(d.labNotice)}</p><div class="actions">${link('#metrics',d.labStart,{variant:'primary',glyph:'down'})}${link('#scenarios',d.labScenarios,{glyph:'down'})}</div></div><div class="lab-viz">${chart(d,lang,true)}<p>${e(d.basisDefault)}</p></div></section></div>
-    ${chapterRail(d,d.indexLabTitle,d.chapterLab,['#metrics','#scenarios'])}
-    <section class="paper page-section" id="metrics"><div class="wrap">${sectionHead(d.comparison,d.metricTitle,d.metricIntro)}
-      <div class="metric-lab" data-metric-lab><div class="metric-controls" hidden><div><label for="week-from">${e(d.from)}</label><select id="week-from">${options(first)}</select></div><div><label for="week-to">${e(d.to)}</label><select id="week-to">${options(last)}</select></div><div class="basis-select"><label for="data-basis">${e(d.basisLabel)}</label><select id="data-basis" aria-describedby="basis-help">${dataBases.map((key,i) => `<option value="${key}">${e(d.basisOptions[i])}</option>`).join('')}</select><p id="basis-help" class="control-note">${e(d.basisHelp)} ${e(d.basisRelative)}</p></div></div><p class="comparison-label" data-range>${e(d.week)} ${first+1} → ${e(d.week)} ${last+1}</p>
-      <div class="metric-grid">${initial.values.map((v,i) => `<article><h3>${e(d.metricLabels[i])}</h3><div class="metric-pair"><strong data-previous="${i}">${e(formatMetric(initial.previous[i],lang))}</strong>${icon('forward')}<strong data-value="${i}">${e(formatMetric(v,lang))}</strong></div><p class="metric-units">${e(d.metricsUnit[i])}</p><p class="metric-delta"><b data-delta="${i}">${e(formatMetric(initial.deltas[i],lang,true))}</b> ${e(d.change)}</p></article>`).join('')}</div>
-      <p class="control-note" data-not-shown hidden>${e(d.basisNone)}</p><div class="metric-chart">${chart(d,lang)}<div class="metric-reading"><h3>${e(d.clearRead)}</h3><p data-reading aria-live="polite" aria-atomic="true">${e(d[initial.reading])}</p><p>${e(d.check)}</p></div></div>
-      <script type="application/json" id="lab-messages">${JSON.stringify(Object.fromEntries(['equal','lower','higher','equalRatio','week','basisWeighing','basisMissing','basisSame'].map(k => [k,d[k]]))).replaceAll('<','\\u003c')}</script>
-      <p class="footnote metric-note">${e(d.rounded)}</p><details class="data-table"><summary>${e(d.table)} ${icon('plus')}</summary><div class="table-scroll"><table><caption>${e(d.tableCaption)}</caption><thead><tr><th scope="col">${e(d.week)}</th>${['ADG','DMI','FCR'].map((key,i) => `<th scope="col">${key}<small>${e(d.metricsUnit[i])}</small></th>`).join('')}</tr></thead><tbody>${weeks.map((_,i) => `<tr><th scope="row">${i+1}</th>${metrics(i).map(v => `<td>${e(formatMetric(v,lang))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>
-    </div></section>
-    <section class="soft-paper page-section" id="scenarios"><div class="wrap">${sectionHead(d.synthetic,d.scenarioTitle,d.scenarioIntro)}${replayCards(d)}<div class="actions lab-back">${link(route(lang,'case'),d.caseCta,{variant:'inline',glyph:'back'})}</div></div></section>
-  ${contact(lang,'lab')}`;
+  const destination = route(lang,page) + fragment;
+  return `<!doctype html>
+<!-- Generated by node portfolio-src/render.mjs. Compatibility URL. -->
+<html lang="${lang}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,follow"><meta http-equiv="refresh" content="0;url=${e(destination)}"><link rel="canonical" href="${origin}${route(lang,page)}"><link rel="stylesheet" href="${asset('portfolio.css')}?v=${release}"><title>${e(d.movedTitle)} · Pramudya Duta</title></head>
+<body><main class="hero not-found wrap"><div class="hero-copy">${tag('Pramudya Duta')}<h1>${e(d.movedTitle)}</h1><div class="actions">${link(destination,page === 'case' ? d.caseCta : d.experienceCta,{variant:'primary',glyph:''})}</div></div></main></body>
+</html>
+`;
 }
 
 const output = new Map();
 for (const lang of Object.keys(languages)) {
-  for (const [page,body] of Object.entries({home,brief,case:caseStudy,proof:lang => proofRoomPage(lang,{e,link,tag,icon,asset,sectionHead,release,contact}),lab,interview:lang => interviewPage(lang,{e,tag,icon,link,asset,route,release,sectionHead,contact,origin})})) {
+  for (const [page,body] of Object.entries({home,brief,case:caseStudy})) {
     output.set(`${route(lang,page).slice(1)}index.html`,`${pageHead(lang,page)}\n<body class="page-${page}">\n  ${header(lang,page)}\n  ${body(lang)}\n</body>\n</html>\n`);
+  }
+  for (const [legacy,[page,fragment]] of Object.entries(legacyPages)) {
+    output.set(`${lang === 'en' ? 'en/' : ''}${legacy}index.html`,movedPage(lang,page,fragment));
   }
 }
 output.set('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${Object.keys(pages).flatMap(page => Object.keys(languages).map(lang => `  <url>\n    <loc>${origin}${route(lang,page)}</loc>\n${['id','en','x-default'].map(l => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin}${route(l === 'en' ? 'en' : 'id',page)}" />`).join('\n')}\n  </url>`)).join('\n')}\n</urlset>\n`);
