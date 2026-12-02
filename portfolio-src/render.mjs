@@ -3,14 +3,16 @@ import { languages } from './content.mjs';
 import { fieldbook } from './fieldbook.mjs';
 import { proofroom } from './proofroom-copy.mjs';
 import { proofRoomPage, proofTeaser } from './proofroom-render.mjs';
+import { briefing } from './interview-content.mjs';
+import { interviewPage } from './interview-render.mjs';
 import { weeks, metrics, compare, formatMetric, dataBases } from '../assets/feedlot-metrics.mjs';
 
-const release = '20261202-evidence-room';
+const release = '20261202-interview-brief';
 const origin = 'https://swaizybusiness.github.io';
 const linkedIn = 'https://www.linkedin.com/in/pramudya-duta-profile';
 const email = 'pramudyaduta9@gmail.com';
 const whatsapp = 'https://wa.me/628111202401';
-const pages = { home: '', brief: 'brief/', case: 'case-study/', proof: 'evidence-room/', lab: 'decision-lab/' };
+const pages = { home: '', brief: 'brief/', case: 'case-study/', proof: 'evidence-room/', lab: 'decision-lab/', interview: 'interview/' };
 const copy = lang => ({ ...languages[lang], ...fieldbook[lang] });
 const route = (lang, page = 'home') => `/${lang === 'en' ? 'en/' : ''}${pages[page]}`;
 const asset = (name) => `/assets/${name}`;
@@ -33,8 +35,9 @@ const person = (lang) => ({
 
 function pageHead(lang, page) {
   const d = copy(lang);
-  const title = page === 'proof' ? proofroom[lang].title : d[page === 'home' ? 'homeTitle' : `${page}Meta`];
-  const desc = page === 'proof' ? proofroom[lang].description : d[`${page}Description`];
+  const specialized = {proof:proofroom[lang],interview:briefing[lang]}[page];
+  const title = specialized?.title ?? d[page === 'home' ? 'homeTitle' : `${page}Meta`];
+  const desc = specialized?.description ?? d[`${page}Description`];
   const url = `${origin}${route(lang,page)}`;
   const image = `${origin}${asset('portfolio-cover.jpg')}`;
   const schema = page === 'home' ? {'@context':'https://schema.org','@type':'ProfilePage',url,inLanguage:lang,mainEntity:person(lang)} :
@@ -60,6 +63,7 @@ function pageHead(lang, page) {
   ${heroImg ? `<link rel="preload" href="${asset(`optimized/${heroImg}.webp`)}" as="image" type="image/webp" fetchpriority="high">` : ''}
   <link rel="stylesheet" href="${asset('portfolio.css')}?v=${release}">
   ${page === 'proof' ? `<link rel="stylesheet" href="${asset('proof-room.css')}?v=${release}">` : ''}
+  ${page === 'interview' ? `<link rel="stylesheet" href="${asset('interview.css')}?v=${release}">` : ''}
   <meta property="og:type" content="${page === 'home' ? 'profile' : page === 'case' ? 'article' : 'website'}">
   <meta property="og:title" content="${e(title)}">
   <meta property="og:description" content="${e(desc)}">
@@ -138,7 +142,7 @@ function home(lang) {
   return `<main id="main" tabindex="-1">
     <div class="hero-stage"><section class="hero wrap" id="top">
       <div class="hero-copy">${tag(`${d.portfolio} · Indonesia`)}<h1>Pramudya<br><em>Duta.</em></h1><p class="role">Feedlot Operations Supervisor</p><p class="hero-headline">${e(d.heroHeadline)}</p><p class="hero-intro">${e(d.heroIntro)}</p>
-      <div class="actions">${link(route(lang,'brief'),d.briefCta,{variant:'primary'})}${cv(lang,null,'outline')}</div></div>
+      <div class="actions">${link(route(lang,'brief'),d.briefCta,{variant:'primary'})}${cv(lang,null,'outline')}${link(route(lang,'interview'),briefing[lang].nav,{variant:'outline'})}</div></div>
       <figure class="hero-visual home-visual">${img('field-cattle',675,1200,d.heroPhoto,'fetchpriority="high"')}
         <figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption>
         <div class="assignment">${img('profile-formal',720,1021,d.portrait,'loading="eager"')}<div><span>${e(d.posting)}</span><strong>Pasir Tengah Feedlot</strong><small>PT Sumber Daya Multikarya</small></div></div>
@@ -172,7 +176,7 @@ function caseStudy(lang) {
     <section class="soft-paper page-section" id="operating-system"><div class="wrap">${sectionHead(d.methodKicker,d.methodTitle,d.methodIntro)}<ol class="method-grid">${d.steps.map(([title,body],i) => `<li><span class="ordinal" aria-hidden="true">0${i+1}</span><h3>${e(title)}</h3><p>${e(body)}</p></li>`).join('')}</ol></div></section>
     <section class="paper page-section" id="cadence"><div class="wrap">${sectionHead(d.cadenceKicker,d.cadenceTitle)}<div class="decision-layout"><article class="decision-block"><p class="status-label">${e(d.cadenceLabel)}</p><dl>${d.cadence.map(([title,body],i) => `<div><dt><span aria-hidden="true">0${i+1}</span>${e(title)}</dt><dd>${e(body)}</dd></div>`).join('')}</dl>${link(`${route(lang,'lab')}#feed-refusals`,d.tryCase,{variant:'inline'})}</article><div class="handover"><p class="eyebrow">${e(d.closeLoopLabel)}</p><h3>${e(d.closeLoopTitle)}</h3><dl>${d.handover.map(([title,body]) => `<div><dt>${e(title)}</dt><dd>${e(body)}</dd></div>`).join('')}</dl><p class="footnote">${e(d.closeLoopNote)}</p></div></div></div></section>
     <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d,[0,1,2])}</div></section>
-    <section class="paper page-section" id="capability"><div class="wrap">${sectionHead(d.capabilityKicker,d.capabilityTitle,d.capabilityCopy)}</div></section>
+    <section class="paper page-section" id="capability"><div class="wrap">${sectionHead(d.capabilityKicker,d.capabilityTitle,d.capabilityCopy)}<div class="actions">${link(route(lang,'interview'),briefing[lang].nav,{variant:'inline'})}</div></div></section>
   ${contact(lang,'case')}`;
 }
 
@@ -189,7 +193,7 @@ function brief(lang) {
           <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><p>${e(d.briefLook)}</p><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.routes[2])}</b><small>${e(d.styleCase)} · Pasir Tengah</small></span>${icon('forward')}</a><a href="${route(lang,'proof')}"><span><b>${e(proofroom[lang].nav)}</b><small>H−1 · ${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang,'lab')}"><span><b>${e(d.routes[3])}</b><small>${e(d.simulationKey)}</small></span>${icon('forward')}</a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small>${e(d.briefResearch)}</small></span>${icon('forward')}</a></div></section></div>
         <div class="brief-signoff"><div><strong>${e(d.briefDirection)}</strong><p>${e(d.briefMethod)}</p></div><a href="mailto:${email}">${email}</a><p class="brief-print-url">${e(url)}</p></div>
       </article>
-      <div class="brief-actions">${tag(d.briefLabel)}<h2>${e(d.nextTitle)}</h2><p>${e(d.nextBody)}</p><div class="actions">${link(route(lang,'case'),d.caseCta,{variant:'outline'})}${link(route(lang,'lab'),d.labCta,{variant:'outline'})}</div>${link('#contact',d.contactEmail,{variant:'inline',glyph:'mail'})}</div>
+      <div class="brief-actions">${tag(d.briefLabel)}<h2>${e(briefing[lang].homeTeaser)}</h2><p>${e(briefing[lang].homeNote)}</p><div class="actions">${link(route(lang,'interview'),briefing[lang].nav,{variant:'primary'})}${link(route(lang,'case'),d.caseCta,{variant:'outline'})}${link(route(lang,'lab'),d.labCta,{variant:'outline'})}</div>${link('#contact',d.contactEmail,{variant:'inline',glyph:'mail'})}</div>
     </div></div>
   ${contact(lang,'brief')}`;
 }
@@ -222,7 +226,7 @@ function lab(lang) {
 
 const output = new Map();
 for (const lang of Object.keys(languages)) {
-  for (const [page,body] of Object.entries({home,brief,case:caseStudy,proof:lang => proofRoomPage(lang,{e,link,tag,icon,asset,sectionHead,release,contact}),lab})) {
+  for (const [page,body] of Object.entries({home,brief,case:caseStudy,proof:lang => proofRoomPage(lang,{e,link,tag,icon,asset,sectionHead,release,contact}),lab,interview:lang => interviewPage(lang,{e,tag,icon,link,asset,route,release,sectionHead,contact,origin})})) {
     output.set(`${route(lang,page).slice(1)}index.html`,`${pageHead(lang,page)}\n<body class="page-${page}">\n  ${header(lang,page)}\n  ${body(lang)}\n</body>\n</html>\n`);
   }
 }

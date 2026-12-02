@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const site = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const mimes = {'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.pdf':'application/pdf','.woff2':'font/woff2','.mp4':'video/mp4','.xml':'application/xml'};
-const routes = ['/', '/brief/', '/case-study/', '/decision-lab/', '/evidence-room/', '/en/', '/en/brief/', '/en/case-study/', '/en/decision-lab/', '/en/evidence-room/'];
+const routes = ['/', '/brief/', '/case-study/', '/decision-lab/', '/evidence-room/', '/interview/', '/en/', '/en/brief/', '/en/case-study/', '/en/decision-lab/', '/en/evidence-room/', '/en/interview/'];
 
 const server = createServer(async (request, response) => {
   try {
@@ -58,7 +58,7 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
             return {lang:document.documentElement.lang,data:document.querySelector('meta[name="portfolio-release"]')?.content,headers:document.querySelectorAll('h1').length,scroll:document.documentElement.scrollWidth,fit:rect.right<=bounds.right+2,broken,ids,assets,fonts:document.fonts.check('450 32px Newsreader') && document.fonts.check('800 16px Manrope')};
           });
           assert.equal(state.lang,path.startsWith('/en/')?'en':'id',path);
-          assert.match(state.data,/evidence-room$/,path);
+          assert.match(state.data,/interview-brief$/,path);
           assert.equal(state.headers,1,path);
           assert.ok(state.scroll<=width,`${path} overflow: ${state.scroll} > ${width}`);
           assert.ok(state.fit,`${path} heading overlaps graphics at ${width}px`);
@@ -71,6 +71,10 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
             if (path === '/evidence-room/') {
               await page.locator('#compare-order').evaluate(el => el.scrollIntoView({block:'start'}));
               await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`evidence-order-${width}.png`)});
+            }
+            if (path === '/interview/') {
+              await page.locator('#feed-supply').evaluate(el => el.scrollIntoView({block:'start'}));
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`interview-plan-${width}.png`)});
             }
             if (width === 1440 && path === '/') {
               await page.locator('#profile').evaluate(el => el.scrollIntoView({block:'start'}));
@@ -321,6 +325,73 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
         assert.equal(await page.locator('[data-proof-controls]').isVisible(),false);
         assert.equal(await page.locator('[data-memo-actions]').isVisible(),false);
         assert.match(await page.locator('.proof-memo pre').innerText(),/Menunggu konfirmasi/);
+      } finally { await page.close(); }
+    });
+
+    await t.test('interview mode: focus switching, browser history, locale, and copy fallback', async () => {
+      const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      try {
+        await page.addInitScript(()=>{
+          Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value => { document.body.dataset.copiedFocus=value; }}});
+          window.print=()=>{document.body.dataset.printed='yes';};
+        });
+        await page.goto(base+'/');
+        await page.getByRole('link',{name:'Mode Wawancara',exact:true}).click();
+        await page.waitForURL('**/interview/');
+        await page.locator('#feed-supply [data-inv-tools]').waitFor();
+        assert.equal(await page.locator('[data-inv-panel]:visible').count(),1);
+        await page.locator('[data-inv-choice][href="#kpi-quality"]').click();
+        await page.waitForURL('**/interview/#kpi-quality');
+        assert.equal(await page.locator('#kpi-quality').isVisible(),true);
+        assert.equal(await page.locator('#feed-supply').isVisible(),false);
+        assert.equal(await page.locator('[data-inv-choice][aria-current]').getAttribute('href'),'#kpi-quality');
+        await page.locator('#kpi-quality [data-inv-copy]').click();
+        await page.waitForFunction(()=>!!document.body.dataset.copiedFocus);
+        assert.equal(await page.locator('body').getAttribute('data-copied-focus'),'https://swaizybusiness.github.io/interview/#kpi-quality');
+        await page.locator('[data-inv-choice][href="#shift-handover"]').click();
+        await page.waitForURL('**/interview/#shift-handover');
+        await page.goBack();
+        await page.waitForURL('**/interview/#kpi-quality');
+        assert.equal(await page.locator('#kpi-quality').isVisible(),true);
+        await page.getByRole('link',{name:'English',exact:true}).click();
+        await page.waitForURL('**/en/interview/#kpi-quality');
+        await page.locator('#kpi-quality [data-inv-tools]').waitFor();
+        assert.equal(await page.locator('[data-inv-selected]').textContent(),'KPI reliability');
+        await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied');};});
+        await page.locator('#kpi-quality [data-inv-copy]').click();
+        const field=page.locator('#kpi-quality [data-inv-fallback]');
+        await field.waitFor();
+        assert.equal(await field.inputValue(),'https://swaizybusiness.github.io/en/interview/#kpi-quality');
+        await page.locator('#kpi-quality [data-inv-print]').click();
+        assert.equal(await page.locator('body').getAttribute('data-printed'),'yes');
+      } finally { await page.close(); }
+    });
+
+    if(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR) await t.test('each of the six focused interview briefs prints as one page', async () => {
+      const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+      try {
+        for(const [locale,prefix] of [['id',''],['en','/en']]) for(const focus of ['feed-supply','shift-handover','kpi-quality']) {
+          await page.goto(`${base}${prefix}/interview/#${focus}`);
+          await page.locator(`#${focus} [data-inv-tools]`).waitFor();
+          await page.evaluate(()=>document.fonts.ready);
+          assert.equal(await page.locator('[data-inv-panel]:visible').count(),1);
+          await page.emulateMedia({media:'print'});
+          assert.equal(await page.locator('.inv-packet:visible').count(),1);
+          assert.equal(await page.locator('.inv-packet:visible .inv-print-measures dt').count(),2);
+          const output=await page.pdf({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`interview-${locale}-${focus}.pdf`),printBackground:true,preferCSSPageSize:true});
+          assert.equal((output.toString('latin1').match(/\/Type\s*\/Page\b/g)??[]).length,1,`${locale}/${focus}`);
+          await page.emulateMedia({media:'screen'});
+        }
+      } finally { await page.close(); }
+    });
+
+    await t.test('interview work plans remain readable and linked without JavaScript', async () => {
+      const page=await browser.newPage({viewport:{width:320,height:840},javaScriptEnabled:false});
+      try {
+        await page.goto(base+'/interview/#shift-handover');
+        assert.equal(await page.locator('[data-inv-panel]:visible').count(),3);
+        assert.equal(await page.locator('[data-inv-tools]:visible').count(),0);
+        assert.equal(await page.locator('#shift-handover .inv-phases > li').count(),3);
       } finally { await page.close(); }
     });
 

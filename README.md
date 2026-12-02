@@ -44,6 +44,7 @@ node portfolio-src/render.mjs
 node portfolio-src/render.mjs --check
 node --test portfolio-src/metrics.test.mjs
 node --test portfolio-src/feed-arrival.test.mjs
+node --test portfolio-src/interview.test.mjs
 python3 -m http.server 8000
 ```
 
@@ -52,3 +53,5 @@ Open `http://localhost:8000/`. Edit localized content in `portfolio-src/content.
 Optional browser regression: with Playwright and its Chromium browser installed, `node --test portfolio-src/browser.test.mjs`. Set `AXE_PATH` to a local axe-core script to include the automated accessibility scan, or `PORTFOLIO_TEST_ORIGIN` to test an already deployed copy.
 
 The bilingual Work Evidence Room (`/evidence-room/`) reconstructs an example feed-order revision and H−1 calendar-date rule. The dates, bag quantities, bag weight and loading limit shown in the exercise are assumptions for the example, not actual shipment records or capacities. No draft, confirmation, or exported memo is sent to a server. Revision history lives only in the open page. The renderer and the client share `assets/feed-arrival.mjs` for calculations, revision states, and memo contents.
+
+The bilingual Interview Mode (`/interview/`) offers three prospective 90-day work plans. A focus fragment selects the relevant plan, with a one-page print layout and a copyable deep link. The plans distinguish experience context from simulations and do not assert future results or add internal records. With JavaScript disabled, all three plans are readable and linkable.

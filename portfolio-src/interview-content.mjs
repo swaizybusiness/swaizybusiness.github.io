@@ -1,0 +1,128 @@
+export const focusKeys = Object.freeze(['feed-supply','shift-handover','kpi-quality']);
+export const dayWindows = Object.freeze([[1,30],[31,60],[61,90]].map(Object.freeze));
+
+const id = {
+  title:'Mode Wawancara — 90 Hari Pertama | Pramudya Duta',
+  description:'Peta kerja 90 hari untuk pembahasan wawancara feedlot: pasokan pakan, serah terima shift, atau keandalan KPI. Bukan klaim pencapaian.',
+  nav:'Mode Wawancara', homeTeaser:'Lihat bagaimana saya akan memulai 90 hari pertama.',
+  homeNote:'Pilih tantangan unit, lihat langkah kerja dan bukti yang perlu tersedia sebelum mengambil keputusan.',
+  kicker:'Pramudya Duta / Mode Wawancara', headline:'90 hari pertama. Apa yang saya cek dulu?',
+  intro:'Jika dipercaya menangani unit feedlot baru, saya akan mulai dari satu prioritas yang disepakati. Pilih tantangan untuk melihat urutan kerja dan kapan saya akan menahan keputusan.',
+  boundary:'Rencana usulan untuk diskusi, bukan hasil yang sudah dicapai. Langkah dan waktunya bergantung pada data, akses, dan mandat unit.',
+  start:'Pilih tantangan', brief:'Buka Profil 60 Detik',
+  ladderTitle:'Cara saya memulai', ladder:[['30','Pahami kondisi awal','Petakan alur kerja dan validasi catatan.'],['60','Uji pada lingkup kecil','Tentukan pemilik proses dan bukti keberhasilan.'],['90','Putuskan setelah evaluasi','Lanjutkan, perbaiki, atau hentikan uji coba.']],
+  chooserKicker:'Agenda wawancara', chooserTitle:'Apa prioritas unit Anda?', chooserIntro:'Tiga jalur diskusi. Pilih satu, lalu buka peta kerja, indikator yang akan saya cek, dan batas keputusan untuk topik itu.',
+  labelPlan:'Peta kerja', labelChoice:'Prioritas terpilih', day:'Hari', output:'Yang harus tersedia', gate:'Syarat untuk lanjut',
+  signal:'Indikator yang akan saya cek', asking:'Pertanyaan untuk calon atasan', stop:'Keputusan yang saya tahan',
+  evidence:'Rujukan dari portofolio', experience:'Konteks pengalaman', demonstration:'Demonstrasi metode · simulasi',
+  print:'Cetak brief A4', share:'Salin tautan prioritas', copied:'Tautan prioritas tersalin.', copyFallback:'Pilih dan salin tautan di bawah ini.',
+  printLabel:'Brief wawancara / Rencana 90 hari', printNote:'Rencana usulan. Tidak memuat sasaran angka, jaminan hasil, atau data internal perusahaan.',
+  tracks:[
+    {
+      key:'feed-supply', name:'Pasokan pakan', sub:'Revisi order, produksi, muatan, dan penerimaan.',
+      heading:'Pastikan perubahan order sampai ke pihak yang harus bertindak.',
+      aim:'Saya ingin tahu di mana rencana dan realisasi mulai berbeda: perubahan jadwal, revisi muatan, atau penerimaan. Menaikkan stok penyangga bukan keputusan pertama.',
+      phases:[
+        ['Ikuti satu order sampai diterima','Bandingkan order awal, revisi terakhir, rencana produksi, dan catatan penerimaan per jenis. Tandai di mana perubahan bisa terlewat atau versi saling berbeda.','Peta alur, penanggung jawab tiap tahap, dan daftar selisih yang belum selesai.','Jangan tetapkan target perbaikan sebelum versi order, satuan, dan definisi selisih disepakati.'],
+        ['Uji satu titik serah terima','Di lingkup yang disetujui, coba satu nomor revisi yang dipakai produksi dan logistik. Cocokkan muatan per jenis, bahkan saat total karung tidak berubah.','Log revisi dan contoh penerimaan yang dapat ditelusuri ke order yang sama.','Tahan perluasan jika tim masih menerima versi berbeda atau selisih tidak punya penanggung jawab.'],
+        ['Evaluasi kontrol sebelum diperluas','Bandingkan uji coba dengan kondisi awal pada lingkup yang sebanding. Cek apakah kontrol mencegah kesalahan atau cuma menambah langkah administrasi.','Keputusan lanjut, perbaiki, atau hentikan uji coba beserta alasan dan pemiliknya.','Perluas hanya jika jejak revisi bisa dilacak dan tim yang menjalankan kontrol menyetujui alurnya.'],
+      ],
+      measures:[['Selisih per jenis pakan','Karung atau kilogram penerimaan dikurangi jumlah pada order terakhir yang disetujui, untuk jenis dan satuan yang sama.'],['Revisi melewati cut-off','Jumlah revisi setelah batas waktu yang disepakati dibandingkan seluruh revisi dalam periode yang sama. Jika waktu tidak tercatat, laporkan data yang hilang.']],
+      questions:['Siapa yang berwenang menyetujui perubahan setelah produksi atau muat dijadwalkan?','Catatan mana yang dipakai sebagai acuan ketika order, muatan, dan penerimaan berbeda?'],
+      hold:'Saya belum akan mengubah resep, stok penyangga, atau aturan muat hanya karena simulasi menunjukkan selisih.',
+      demo:'proof', demoName:'Rekonstruksi order pakan H−1',
+    },
+    {
+      key:'shift-handover', name:'Serah terima shift', sub:'Tanggung jawab, eskalasi, dan bukti penutupan.',
+      heading:'Pastikan temuan tidak hilang ketika shift berganti.',
+      aim:'Saya ingin membedakan temuan yang cuma tercatat dari yang benar-benar diterima, dikerjakan, dan dicek ulang. Isu yang belum selesai harus tetap terlihat.',
+      phases:[
+        ['Petakan titik putus antar-shift','Ikuti contoh temuan dari laporan awal sampai diterima shift berikutnya. Cocokkan siapa yang menangani, kapan dicek, dan siapa yang boleh menutup.','Daftar temuan terbuka dan contoh penutupan yang bisa dikonfirmasi.','Jangan ubah alur eskalasi sebelum batas kewenangan dan penerima tindak lanjut jelas.'],
+        ['Uji satu format tindak lanjut','Di satu alur yang disepakati, catat jenis temuan, pemilik, waktu cek ulang, dan bukti penutupan. Review bersama pengirim dan penerima shift.','Daftar serah terima dengan status terbuka, diterima, atau selesai dengan bukti.','Temuan tetap terbuka bila belum ada pengecekan; serah terima bukan persetujuan untuk menutup.'],
+        ['Review temuan yang berulang','Tinjau temuan yang dibuka kembali dan keterlambatan. Pisahkan masalah penugasan, akses, dan proses sebelum menyimpulkan penyebab.','Keputusan atas format dan ritme review, serta isu berulang yang perlu tindakan manajemen.','Perluas hanya jika pencatatan dipakai konsisten dan tidak membuat isu penting lebih terlambat ditangani.'],
+      ],
+      measures:[['Temuan tanpa pemilik','Jumlah temuan terbuka tanpa penanggung jawab yang ditetapkan, dilihat pada titik serah terima yang sama.'],['Penutupan yang bisa ditelusuri','Jumlah temuan berstatus selesai dengan bukti cek ulang dibandingkan seluruh penutupan dalam periode yang sama.']],
+      questions:['Temuan mana yang tidak boleh ditutup tanpa pemeriksaan atau persetujuan pihak tertentu?','Saat isu masih terbuka, siapa yang mengambil alih bila penanggung jawab pindah shift?'],
+      hold:'Saya tidak akan menandai temuan selesai hanya karena ada centang, foto tanpa konteks, atau pergantian shift.',
+      demo:'case', demoFragment:'#cadence', demoName:'Contoh alur tindak lanjut dalam studi kasus',
+    },
+    {
+      key:'kpi-quality', name:'Keandalan KPI', sub:'Definisi, kelengkapan, dan kesetaraan basis ukur.',
+      heading:'Tentukan dulu apakah angka layak dibandingkan.',
+      aim:'Saya akan memisahkan perubahan kondisi lapangan dari efek perubahan kelompok ternak, prosedur timbang, atau satuan. Hasil yang belum sebanding tetap diberi tanda.',
+      phases:[
+        ['Buat kamus data yang dipakai tim','Telusuri sumber, pembilang, penyebut, periode, dan kelompok untuk KPI inti. Cari catatan hilang atau ukuran yang tidak sebanding, misalnya perubahan kondisi timbang.','Definisi versi awal dan daftar data yang belum dapat direkonsiliasi.','Jangan pakai KPI untuk menilai performa bila dasar datanya belum cocok.'],
+        ['Uji hitung ulang satu contoh','Pilih sampel yang disetujui. Cocokkan catatan lapangan dengan ringkasan, hitung ulang, dan minta pemeriksa kedua menilai apakah hasilnya dapat diulang.','Satu contoh perhitungan yang dapat ditelusuri, termasuk kasus yang ditandai belum sebanding.','Tahan target dan peringkat antar-kelompok bila pembanding yang sesuai belum ada.'],
+        ['Pasang aturan rilis angka','Sepakati pemeriksaan sebelum publikasi internal, siapa yang menyetujui revisi, serta cara menandai periode yang tidak dapat dibandingkan.','Kamus data yang disetujui dan contoh briefing yang memisahkan sinyal, dugaan, dan keputusan.','Jangan ubah prioritas operasional dari satu perubahan KPI yang belum diperiksa penyebabnya.'],
+      ],
+      measures:[['Kelengkapan catatan wajib','Catatan dengan kolom yang diperlukan terisi dibandingkan seluruh catatan yang seharusnya tersedia untuk KPI dan periode tersebut.'],['Perbandingan yang layak','Jumlah pasangan kelompok atau periode yang memenuhi basis pembanding yang disepakati; pasangan yang belum layak dicatat terpisah.']],
+      questions:['Apakah definisi dan prosedur pengukuran berubah dalam periode yang ingin dibandingkan?','Keputusan apa yang harus ditahan ketika data belum punya basis yang setara?'],
+      hold:'Saya tidak akan menyamakan data kosong dengan nol atau menyebut metode berhasil hanya karena satu angka terlihat membaik.',
+      demo:'lab', demoName:'Decision Lab: basis data tidak setara',
+    },
+  ],
+};
+
+const en = {
+  title:'Interview Mode — First 90 Days | Pramudya Duta',
+  description:'A first-90-days feedlot interview brief covering feed supply, shift handovers, or KPI reliability. A discussion proposal, not a record of results.',
+  nav:'Interview Mode', homeTeaser:'See how I would start the first 90 days.',
+  homeNote:'Choose a unit priority and see the work sequence and the evidence I would need before deciding.',
+  kicker:'Pramudya Duta / Interview Mode', headline:'First 90 days. What would I check first?',
+  intro:'If asked to take responsibility for a new feedlot unit, I would start with one agreed priority. Choose the challenge to see how I would sequence the work and when I would defer a decision.',
+  boundary:'A proposal for discussion, not an account of results already achieved. Timing and steps depend on data, access, and the unit’s mandate.',
+  start:'Choose a challenge', brief:'Open 60-Second Profile',
+  ladderTitle:'How I would start', ladder:[['30','Establish the baseline','Map the workflow and validate records.'],['60','Run a limited pilot','Agree on ownership and evidence.'],['90','Decide after review','Continue, revise, or stop the pilot.']],
+  chooserKicker:'Interview agenda', chooserTitle:'What is your unit’s priority?', chooserIntro:'Choose one of three paths. Each includes a work plan, the indicators I would check, and the limits on what can be decided.',
+  labelPlan:'Work plan', labelChoice:'Selected priority', day:'Days', output:'What must be in place', gate:'Condition for proceeding',
+  signal:'Indicators I would check', asking:'Questions for the hiring manager', stop:'Decision I would defer',
+  evidence:'Related portfolio pages', experience:'Experience context', demonstration:'Method demonstration · simulation',
+  print:'Print A4 brief', share:'Copy priority link', copied:'Priority link copied.', copyFallback:'Select and copy the link below.',
+  printLabel:'Interview brief / 90-day work plan', printNote:'A discussion proposal. It contains no numerical targets, guarantees, or internal company data.',
+  tracks:[
+    {
+      key:'feed-supply', name:'Feed supply', sub:'Order revisions, production, loading, and receiving.',
+      heading:'Make sure an order change reaches the people who need to act.',
+      aim:'I would find where the plan first differs from execution: schedule change, load revision, or receiving. Increasing buffer stock would not be my first decision.',
+      phases:[
+        ['Trace one order through receiving','Compare the original order, latest revision, production plan, and receipt by feed type. Identify where a change may be missed or versions might diverge.','A workflow map, owners for each stage, and a list of unresolved discrepancies.','Do not set a target until the order version, units, and discrepancy definition are agreed.'],
+        ['Pilot one handover point','Within an agreed scope, try one revision number shared by production and logistics. Match the load by feed type even when the total bag count is unchanged.','A revision log and sample receipts that trace to the same order.','Do not expand if teams are still receiving different versions or discrepancies lack owners.'],
+        ['Review the control before scaling','Compare the pilot with the baseline on a comparable basis. Check whether the control prevents errors or merely adds paperwork.','A decision to continue, revise, or stop the pilot, with reasons and an owner.','Scale only if revisions are traceable and the teams running the control agree on the workflow.'],
+      ],
+      measures:[['Discrepancy by feed type','Bags or kilograms received minus the amount on the latest approved order, for each feed type in the same unit.'],['Revisions after cut-off','Number of revisions after the agreed cut-off compared with all revisions in the same period. Report missing timestamps separately.']],
+      questions:['Who can approve a change after production or loading has been scheduled?','Which record governs when the order, load and receipt disagree?'],
+      hold:'I would not change actual rations, buffer inventory, or loading rules based on a simulated discrepancy.',
+      demo:'proof', demoName:'H−1 feed order reconstruction',
+    },
+    {
+      key:'shift-handover', name:'Shift handover', sub:'Ownership, escalation, and closure evidence.',
+      heading:'Keep open issues visible when shifts change.',
+      aim:'I would distinguish a logged issue from one that has been received, acted on, and rechecked. Anything unresolved should stay visible.',
+      phases:[
+        ['Map what gets lost across shifts','Follow sample issues from the first report to the receiving shift. Confirm who handles each issue, when it is checked, and who can close it.','A list of open issues and examples of closure that can be confirmed.','Do not change escalation before the decision rights and receiving owners are clear.'],
+        ['Pilot a follow-through format','In one agreed workflow, log the issue, owner, recheck time, and closure evidence. Review the record with the sending and receiving shifts.','A handover list with open, acknowledged, or closed-with-evidence statuses.','Keep an issue open if it has not been rechecked. Handing over does not authorize closure.'],
+        ['Review recurring issues','Review reopened issues and overdue checks. Separate ownership, access, and workflow problems before attributing a cause.','A decision on the format and review cadence, and a list of recurring issues that need management action.','Scale only if the record is used consistently and does not delay handling important issues.'],
+      ],
+      measures:[['Unassigned issues','Open issues without an assigned owner, compared at the same point in each handover.'],['Traceable closure','Issues marked closed with recheck evidence compared with all closures in the same period.']],
+      questions:['Which issues require a specific inspection or sign-off before they can be closed?','Who takes over an unresolved issue when the assigned owner is off shift?'],
+      hold:'I would not close an issue based only on a tick, a photo without context, or a shift change.',
+      demo:'case', demoFragment:'#cadence', demoName:'Illustrative follow-through in the case study',
+    },
+    {
+      key:'kpi-quality', name:'KPI reliability', sub:'Definitions, completeness, and comparable measurements.',
+      heading:'Check whether the numbers can actually be compared.',
+      aim:'I would separate changes on the ground from a new cattle group, a different weighing procedure, or a different unit. Comparisons without a common basis would stay flagged.',
+      phases:[
+        ['Build a common data dictionary','Trace the source, numerator, denominator, period, and group for core KPIs. Identify missing records and non-comparable measurements, such as changed weighing conditions.','Initial definitions and a list of data that cannot yet be reconciled.','Do not use a KPI to assess performance if its underlying data are not aligned.'],
+        ['Recalculate one sample','Pick an approved sample. Match field records to the summary, recalculate, and ask a second reviewer to check whether the result can be reproduced.','One traceable calculation and an example explicitly marked non-comparable.','Defer targets and rankings across groups until comparable data are available.'],
+        ['Agree on a release check','Agree on checks before internal reporting, authority to approve revisions, and how to flag periods that cannot be compared.','An agreed data dictionary and a sample briefing that separates signals, hypotheses, and decisions.','Do not change operating priorities based on a single KPI movement with unexamined causes.'],
+      ],
+      measures:[['Required record completeness','Records with the necessary fields present compared with all records expected for that KPI and period.'],['Comparable pairs','Group or period pairs that meet the agreed comparison basis; list non-comparable pairs separately.']],
+      questions:['Did definitions or measurement procedures change during the period being compared?','Which decisions should wait while the data are not comparable?'],
+      hold:'I would not treat missing information as zero or claim an approach worked because one number improved.',
+      demo:'lab', demoName:'Decision Lab: non-comparable data',
+    },
+  ],
+};
+
+export const briefing = { id, en };
