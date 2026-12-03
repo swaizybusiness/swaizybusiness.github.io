@@ -2,11 +2,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { languages } from './content.mjs';
 import { fieldbook } from './fieldbook.mjs';
 
-const release = '20261202-editorial-profile';
+const release = '20261203-editorial-profile';
 const origin = 'https://swaizybusiness.github.io';
 const linkedIn = 'https://www.linkedin.com/in/pramudya-duta-profile';
-const email = 'pramudyaduta9@gmail.com';
-const whatsapp = 'https://wa.me/628111202401';
+const email = 'swaizybusiness@gmail.com';
 const pages = { home: '', brief: 'brief/', case: 'case-study/' };
 const legacyPages = {
   'decision-lab/': ['case', '#operating-system'],
@@ -116,7 +115,7 @@ function fieldGallery(d, indexes = [0, 1, 2, 3]) {
 
 function contact(lang, page) {
   const d = copy(lang);
-  return `<section class="contact-section" id="contact"><div class="wrap contact-grid"><div>${tag(d.contactKicker)}<h2>${e(d.contactTitle)}</h2><p>${e(d.contactIntro)}</p><div class="actions">${link(`mailto:${email}`,d.contactEmail,{variant:'primary',glyph:'mail'})}${link(linkedIn,'LinkedIn',{glyph:'out',attrs:newTab})}</div></div><div class="contact-side"><a href="mailto:${email}"><span>Email</span><strong>${email}</strong></a><a href="${whatsapp}" ${newTab}><span>WhatsApp</span><strong>${lang === 'id' ? 'Hubungi saya' : 'Message me'}</strong>${icon('out')}</a><div class="cv-switch"><span>Curriculum vitae</span>${cv(lang,lang === 'id' ? d.cvID : d.cvEN,'outline')}${cv(lang === 'id' ? 'en' : 'id',lang === 'id' ? d.cvEN : d.cvID,'outline')}</div></div></div></section>
+  return `<section class="contact-section" id="contact"><div class="wrap contact-grid"><div>${tag(d.contactKicker)}<h2>${e(d.contactTitle)}</h2><p>${e(d.contactIntro)}</p><div class="actions">${link(`mailto:${email}`,d.contactEmail,{variant:'primary',glyph:'mail'})}${link(linkedIn,'LinkedIn',{glyph:'out',attrs:newTab})}</div></div><div class="contact-side"><a href="mailto:${email}"><span>Email</span><strong>${email}</strong></a><div class="cv-switch"><span>Curriculum vitae</span>${cv(lang,lang === 'id' ? d.cvID : d.cvEN,'outline')}${cv(lang === 'id' ? 'en' : 'id',lang === 'id' ? d.cvEN : d.cvID,'outline')}</div></div></div></section>
   </main>
   <footer><div class="wrap footer-row"><a href="${route(lang)}" class="brand"><span class="brand-mark" aria-hidden="true">PD</span><span>Pramudya Duta</span></a><p>© 2026 Pramudya Duta · ${e(d.footerCopy)}</p><nav aria-label="${e(d.footerNav)}"><a href="${route(lang,'brief')}">${e(d.briefLabel)}</a><a href="#top" class="back-top">${e(d.back)} ${icon('up')}</a></nav></div></footer>
   ${page === 'home' || page === 'case' ? `<dialog class="photo-dialog" aria-label="${e(d.fieldNote)}"><button class="dialog-close" aria-label="${e(d.close)}" type="button">${icon('close')}</button><figure><img alt=""><figcaption></figcaption></figure></dialog>` : ''}

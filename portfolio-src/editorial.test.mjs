@@ -62,3 +62,17 @@ test('sitemap indexes the six public editorial pages and no compatibility URLs',
   assert.deepEqual(actual,expected);
   assert.doesNotMatch(xml,/decision-lab|evidence-room|interview/);
 });
+
+test('public contact text and links use the approved email and do not expose a phone contact', async () => {
+  const email = 'swaizybusiness@gmail.com';
+  for (const [,prefix] of locales) for (const path of mainPages) {
+    const file = prefix+path+'index.html';
+    const page = await load(file);
+    const addresses = page.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
+    const mailLinks = [...page.matchAll(/href="mailto:([^"]+)"/gi)].map(m=>m[1]);
+    assert.deepEqual([...new Set(addresses)],[email],file);
+    assert.deepEqual([...new Set(mailLinks)],[email],file);
+    assert.ok(page.includes('>'+email+'<'),file);
+    assert.doesNotMatch(page,/\b(?:tel:|sms:|WhatsApp\b)|(?:wa\.me|whatsapp\.com)\//i,file);
+  }
+});
