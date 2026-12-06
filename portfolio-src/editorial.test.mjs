@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { profiles, identity, jobTitle, jobSubtitle } from './professional-profile.mjs';
 
 const root = new URL('../',import.meta.url);
 const origin = 'https://swaizybusiness.github.io';
@@ -75,4 +76,39 @@ test('public contact text and links use the approved email and do not expose a p
     assert.ok(page.includes('>'+email+'<'),file);
     assert.doesNotMatch(page,/\b(?:tel:|sms:|WhatsApp\b)|(?:wa\.me|whatsapp\.com)\//i,file);
   }
+});
+
+test('both locales publish the full updated career scope and system initiatives', async () => {
+  const escaped = value => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  for (const [lang,prefix] of locales) {
+    const profile = profiles[lang];
+    const home = await load(prefix+'index.html');
+    const story = await load(prefix+'case-study/index.html');
+    const brief = await load(prefix+'brief/index.html');
+    for (const job of profile.jobs) {
+      assert.ok(home.includes(escaped(jobTitle(job))),job.key);
+      assert.ok(home.includes(escaped(jobSubtitle(job))),job.key);
+      assert.ok(home.includes(escaped(job.period)),job.key);
+      for (const [label,body] of job.duties) {
+        assert.ok([home,story].some(page=>page.includes(escaped(label))&&page.includes(escaped(body))),label);
+      }
+    }
+    for (const item of profile.initiatives) {
+      assert.ok(home.includes(escaped(item.title)) && home.includes(escaped(item.short)),item.key);
+      assert.ok(story.includes(escaped(item.detail)) && story.includes(escaped(item.effect)),item.key);
+    }
+    for (const [number,label] of profile.scale) {
+      assert.ok(story.includes(escaped(number)) && story.includes(escaped(label)),number);
+    }
+    assert.ok(home.includes(escaped(profile.technical)) && home.includes(escaped(profile.languages)),lang);
+    assert.ok(home.includes(escaped(profile.education.research)) && home.includes(escaped(profile.education.gpa)),lang);
+    for (const page of [home,story,brief]) {
+      assert.ok(page.includes(identity.email),lang);
+      assert.doesNotMatch(page,/docs\.google\.com|\bundefined\b|\[object Object\]/);
+    }
+  }
+  assert.deepEqual(profiles.id.jobs.map(j=>[j.key,j.duties.length]),[['pasir',8],['rangkas',4],['propertindo',5],['intern',1]]);
+  assert.deepEqual(profiles.en.jobs.map(j=>[j.key,j.duties.length]),profiles.id.jobs.map(j=>[j.key,j.duties.length]));
+  assert.deepEqual(profiles.id.initiatives.map(x=>x.key),['invoices','feed-order','payroll','overhead']);
+  assert.deepEqual(profiles.en.initiatives.map(x=>x.key),profiles.id.initiatives.map(x=>x.key));
 });

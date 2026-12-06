@@ -1,6 +1,6 @@
 # Pramudya Duta — Professional Feedlot Operations Portfolio
 
-Official professional portfolio of **Pramudya Duta Kusuma Wardana Swaizy**, focused on feedlot operations, cattle health monitoring, feed execution, animal welfare, biosecurity, field team coordination, and operational reliability.
+Official professional portfolio of **Pramudya Duta Kusuma Wardana Swaizy**, focused on feedlot site reactivation, team leadership, livestock and feed operations, supply chain and inventory, operational finance, order fulfillment, and data-driven process improvement.
 
 ## Website
 
@@ -10,24 +10,23 @@ GitHub Pages professional profile site for recruitment, professional networking,
 
 ## Professional Positioning
 
-Feedlot Operations Supervisor with direct exposure to large-scale cattle operations, daily field execution, cattle readiness, welfare discipline, biosecurity awareness, and SOP consistency.
+Feedlot Operations Supervisor with experience across two feedlot sites and residential project operations. The portfolio describes the scope of leading the reactivation and expansion of Pasir Tengah, rather than presenting population as a measure of productivity or profit.
 
 ## Core Operating Focus
 
-- Feedlot daily operations
-- Feeding routine and feed execution discipline
-- Cattle health monitoring and condition follow-up
-- Animal welfare and low-stress handling
-- Biosecurity and area hygiene discipline
-- Team coordination and shift communication
-- Field documentation and operational evidence
-- Continuous operational improvement
+- Site activation and team leadership
+- Livestock management and data
+- Feed planning, supply chain, inventory, and intake cost analysis
+- Petty cash and farm-level expense approval
+- Cattle and concentrate sales order fulfillment
+- Excel-based automation and process improvement
+- Risk and contingency management
 
 ## Current Role
 
 **Feedlot Supervisor** — PT Sumber Daya Multikarya  
 Pasir Tengah Feedlot, Cianjur  
-±6,000-head peak population exposure
+July 2024 – present. From around 1,500 head at reactivation to 6,000 head at peak population; up to approximately 30 field workers and one administrative staff member.
 
 ## Portfolio Philosophy
 
@@ -46,7 +45,13 @@ node --test portfolio-src/editorial.test.mjs
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/`. Edit localized content in `portfolio-src/content.mjs` and `portfolio-src/fieldbook.mjs`, and the layout in `portfolio-src/render.mjs`, then regenerate the committed HTML and sitemap. The public portfolio uses `assets/portfolio.css` and `assets/portfolio.mjs`. The two self-hosted fonts are distributed under their OFL licenses in `assets/fonts/`. The separate `/cattle-economics/` and `/feedlot/` pages are not built by the portfolio renderer.
+Open `http://localhost:8000/`. Edit the shared bilingual career data in `portfolio-src/professional-profile.mjs`, editorial copy in `portfolio-src/fieldbook.mjs`, and common interface text in `portfolio-src/content.mjs`. Regenerate HTML and sitemap after editing the data or layout. The public portfolio uses `assets/portfolio.css` and `assets/portfolio.mjs`. The separate `/cattle-economics/` and `/feedlot/` pages are not built by the portfolio renderer.
+
+Both CV PDFs use the same career data and public contact policy. To rebuild the two-page, text-based PDFs, use Python with ReportLab and DejaVu Sans fonts installed:
+
+```sh
+node portfolio-src/professional-profile.mjs --cv-json | python3 portfolio-src/build-cvs.py
+```
 
 Optional browser regression: with Playwright and its Chromium browser installed, `node --test portfolio-src/browser.test.mjs`. Set `AXE_PATH` to a local axe-core script to include the automated accessibility scan, or `PORTFOLIO_TEST_ORIGIN` to test an already deployed copy.
 

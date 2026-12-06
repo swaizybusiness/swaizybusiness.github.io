@@ -69,8 +69,12 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
           if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && (width === 390 || width === 1440) && !path.startsWith('/en/')) {
             await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`${path.split('/')[1] || 'home'}-${width}.png`)});
             if (path === '/case-study/') {
+              await page.locator('#challenge').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`case-scale-${width}.png`)});
               await page.locator('#operating-system').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
               await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`case-narrative-${width}.png`)});
+              await page.locator('#systems').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`case-systems-${width}.png`)});
             }
             if (width === 1440 && path === '/') {
               await page.locator('#profile').evaluate(el => el.scrollIntoView({block:'start'}));
@@ -135,6 +139,10 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
         assert.match(await page.locator('#experience').textContent(),/PT Duta Raya Propertindo/);
         await page.getByRole('link',{name:'Baca cara kerja saya',exact:true}).click();
         await page.waitForURL('**/case-study/');
+        assert.deepEqual(await page.locator('.activation-scale dt').allTextContents(),['±1.500','6.000']);
+        assert.equal(await page.locator('.responsibility-grid article').count(),6);
+        assert.match(await page.locator('.responsibility-grid').textContent(),/10–12 kg\/ekor\/hari/);
+        assert.equal(await page.locator('#systems .system-card').count(),4);
         await page.locator('.chapter-grid').getByRole('link',{name:'Serah terima shift',exact:true}).click();
         await page.waitForURL('**/case-study/#cadence');
         assert.equal(await page.locator('#cadence dl dt').count(),3);
@@ -142,6 +150,9 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
         await page.waitForURL('**/en/case-study/#cadence');
         assert.equal(await page.locator('#cadence h3').textContent(),'Handover between shifts');
         assert.equal(await page.locator('.narrative-copy p').count(),2);
+        await page.locator('.chapter-grid').getByRole('link',{name:'System improvements',exact:true}).click();
+        await page.waitForURL('**/en/case-study/#systems');
+        assert.equal(await page.locator('#systems .system-effect').count(),4);
         assert.equal(await page.locator('main form, main select, [data-replay], [data-metric-lab], [data-inv-panel]').count(),0);
       } finally { await page.close(); }
     });
@@ -191,7 +202,7 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
             assert.equal(await page.locator(content).isVisible(),true);
           }
           await page.goto(base+prefix+'/brief/');
-          assert.equal(await page.locator('.brief-proof-links a').count(),3);
+          assert.equal(await page.locator('.brief-proof-links a').count(),4);
           assert.equal(await page.locator('.brief-tools a[download]').isVisible(),true);
           assert.equal(await page.locator('[data-print]').isVisible(),false);
         }
