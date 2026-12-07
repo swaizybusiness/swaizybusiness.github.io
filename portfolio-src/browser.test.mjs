@@ -55,7 +55,28 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
             const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
             const broken = [...document.querySelectorAll('a[href*="#"]')].map(a => new URL(a.href)).filter(u => u.pathname === location.pathname && u.hash && !document.getElementById(u.hash.slice(1))).map(u => u.hash);
             const assets = [...document.querySelectorAll('a[href],img[src],video[poster],source[src],link[rel="stylesheet"],link[rel="preload"],script[src]')].map(e => new URL(e.getAttribute('href') || e.getAttribute('src') || e.getAttribute('poster'),location.href)).filter(u => u.origin === location.origin).map(u => u.pathname);
-            return {lang:document.documentElement.lang,data:document.querySelector('meta[name="portfolio-release"]')?.content,headers:document.querySelectorAll('h1').length,scroll:document.documentElement.scrollWidth,fit:rect.right<=bounds.right+2,broken,ids,assets,fonts:document.fonts.check('450 32px Newsreader') && document.fonts.check('800 16px Manrope')};
+            const prose=[...document.querySelectorAll('main .prose')];
+            const labels='.eyebrow,.role,.role-specialty,.hero-headline,.job-role,.education-meta,.brief-role,.brief-job-meta,.brief-keywords,.brief-print-url,.share-status';
+            const unmarked=[...document.querySelectorAll('main p,main .job-points>li,main .technical-profile dd,main .handover dd,main .brief-proof-links small')].filter(el=>!el.matches('.prose,'+labels)&&el.textContent.trim()).map(el=>el.textContent.slice(0,55));
+            const alignment=prose.filter(el=>getComputedStyle(el).textAlign!=='justify'||getComputedStyle(el).textAlignLast!=='start').map(el=>el.textContent.slice(0,55));
+            const squeezed=prose.filter(el=>el.textContent.trim().length>50&&el.getBoundingClientRect().width<215).map(el=>[el.textContent.slice(0,45),Math.round(el.getBoundingClientRect().width)]);
+            const headingAlignment=[...document.querySelectorAll('main h1,main h2,main h3,main .timeline-period,main .proof-grid dt')].filter(el=>getComputedStyle(el).textAlign==='justify').map(el=>el.textContent.slice(0,55));
+            const bulletLabels=innerWidth>560?[]:[...document.querySelectorAll('.job-points>li>strong')].filter(el=>getComputedStyle(el).display!=='block'||getComputedStyle(el).textAlign!=='start').map(el=>el.textContent);
+            const disciplineColumns=[...document.querySelectorAll('.discipline-grid')].map(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+            const captionRows=[...document.querySelectorAll('.gallery')].flatMap(gallery=>{
+              const rows=new Map();
+              for(const figure of gallery.querySelectorAll('figure')){
+                const y=Math.round(figure.getBoundingClientRect().top);
+                const ys=rows.get(y)??[];
+                ys.push(figure.querySelector('figcaption p').getBoundingClientRect().top);
+                rows.set(y,ys);
+              }
+              return [...rows.values()].map(ys=>Math.max(...ys)-Math.min(...ys));
+            });
+            const brief=document.querySelector('.brief-header');
+            const lead=brief?.querySelector('.brief-lead');
+            const briefWide=!brief||innerWidth>560||lead.getBoundingClientRect().width>brief.getBoundingClientRect().width*.79;
+            return {lang:document.documentElement.lang,data:document.querySelector('meta[name="portfolio-release"]')?.content,headers:document.querySelectorAll('h1').length,scroll:document.documentElement.scrollWidth,fit:rect.right<=bounds.right+2,broken,ids,assets,fonts:document.fonts.check('450 32px Newsreader') && document.fonts.check('800 16px Manrope'),proseCount:prose.length,unmarked,alignment,squeezed,headingAlignment,bulletLabels,disciplineColumns,captionRows,briefWide};
           });
           assert.equal(state.lang,path.startsWith('/en/')?'en':'id',path);
           assert.match(state.data,/editorial-profile$/,path);
@@ -65,20 +86,27 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
           assert.deepEqual(state.broken,[],path);
           assert.equal(new Set(state.ids).size,state.ids.length,path);
           assert.ok(state.fonts,path);
+          assert.ok(state.proseCount>8,path);
+          assert.deepEqual(state.unmarked,[],path+' unmarked prose');
+          assert.deepEqual(state.alignment,[],path+' prose alignment');
+          assert.deepEqual(state.squeezed,[],path+' narrow prose at '+width);
+          assert.deepEqual(state.headingAlignment,[],path+' heading alignment');
+          assert.deepEqual(state.bulletLabels,[],path+' mobile bullet labels must not be stretched');
+          assert.ok(state.disciplineColumns.every(n=>n===(width>560?2:1)),path+' reading columns in competency cards');
+          assert.ok(state.captionRows.every(n=>n<1.5),path+' inconsistent gallery caption baselines');
+          assert.ok(state.briefWide,path+' mobile summary should span the full reading column');
           for (const asset of state.assets) seen.add(asset);
-          if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && (width === 390 || width === 1440) && !path.startsWith('/en/')) {
-            await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`${path.split('/')[1] || 'home'}-${width}.png`)});
-            if (path === '/case-study/') {
-              await page.locator('#challenge').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
-              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`case-scale-${width}.png`)});
-              await page.locator('#operating-system').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
-              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`case-narrative-${width}.png`)});
-              await page.locator('#systems').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
-              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`case-systems-${width}.png`)});
-            }
-            if (width === 1440 && path === '/') {
-              await page.locator('#profile').evaluate(el => el.scrollIntoView({block:'start'}));
-              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,'home-work-1440.png')});
+          if (process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && (width === 390 || width === 1440)) {
+            const locale = path.startsWith('/en/') ? 'en' : 'id';
+            const kind = path.includes('case-study') ? 'case' : path.includes('brief') ? 'brief' : 'home';
+            const sections = {
+              home:[['cover','#top'],['experience','#experience .timeline>li'],['competencies','.discipline-grid'],['work-note','.work-note'],['systems','.systems-grid'],['gallery','.gallery'],['film','.film'],['education','.thesis'],['contact','.contact-grid']],
+              case:[['cover','#top'],['scale','.activation-grid'],['scope','.responsibility-grid'],['handover','.work-narrative'],['systems','.systems-grid'],['gallery','.gallery'],['contact','.contact-grid']],
+              brief:[['cover','.brief-header'],['history','.brief-body'],['contact','.contact-grid']]
+            }[kind];
+            for(const [name,selector] of sections){
+              await page.locator(selector).first().evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`${locale}-${kind}-${name}-${width}.png`)});
             }
           }
         }
@@ -86,10 +114,10 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
       } finally { await page.close(); }
     });
 
-    await t.test('editorial text shares a right edge and adapts alignment on narrow screens', async () => {
+    await t.test('editorial text shares a right edge and stays justified on narrow screens', async () => {
       for (const width of [390,768,840,1440]) {
         const page = await browser.newPage({viewport:{width,height:980},reducedMotion:'reduce'});
-        const expected = width > 560 ? 'justify' : 'start';
+        const expected = 'justify';
         try {
           for (const prefix of ['', '/en']) {
             await page.goto(base+prefix+'/#experience');

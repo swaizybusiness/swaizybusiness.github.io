@@ -114,6 +114,7 @@ h3{font-size:clamp(1.55rem,2.75vw,2.55rem);letter-spacing:-.028em;line-height:1.
 .job-role{font-weight:800;color:var(--lime-ink);margin:.2rem 0 .45rem}
 .timeline>li p:not(.job-role),.discipline-grid p,.scope-grid p,.thesis p{color:var(--muted);max-width:48rem}
 .discipline-grid,.scope-grid{display:grid;gap:1.15rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.discipline-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(1.15rem,4vw,3.2rem)}
 .discipline-grid article,.scope-grid article{border-top:1px solid #aab69d;padding:1rem .15rem .45rem}
 .discipline-grid h3,.scope-grid h3{margin:.55rem 0 .35rem}
 .ordinal{color:var(--lime-ink);font-variant-numeric:tabular-nums}
@@ -164,7 +165,7 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
 .photo-dialog::backdrop{background:#11150fdd}
 .photo-dialog img{display:block;max-width:100%;max-height:calc(100dvh - 7rem);width:auto;height:auto;margin-inline:auto;object-fit:contain}
 .photo-dialog figure{min-width:min(20rem,calc(100vw - 2.2rem));background:var(--forest)}
-.photo-dialog figcaption{padding:.65rem 1rem;font-size:.88rem;text-align:center}
+.photo-dialog figcaption{padding:.65rem 1rem;font-size:.88rem}
 .dialog-close{position:absolute;top:.55rem;right:.55rem;width:2.8rem;height:2.8rem;border:1px solid #738061;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:var(--inverse)}
 .dialog-close:hover{background:var(--forest-raise)}
 .dialog-close svg{width:1.2rem;height:1.2rem}
@@ -273,12 +274,13 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
 .brief-surface{padding-block:clamp(1.4rem,5vw,4.5rem);background:radial-gradient(ellipse at 20% 0,#303d28,transparent 67%),var(--forest)}
 .brief-wrap{width:min(65rem,100%)}
 .brief-sheet{border:1px solid #c6c7b2;border-radius:.5rem;color:var(--ink);background:var(--paper);--focus:var(--focus-light);box-shadow:0 1rem 3rem #0c110a75;overflow:hidden}
-.brief-header{padding:clamp(1.05rem,4.2vw,2.7rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(4.3rem,22%);gap:clamp(.6rem,2.6vw,1.9rem);align-items:center;border-top:.48rem solid #adbd7b}
+.brief-header{padding:clamp(1.05rem,4.2vw,2.7rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(4.3rem,22%);grid-template-areas:"copy portrait" "lead portrait";gap:.42rem clamp(.6rem,2.6vw,1.9rem);align-items:center;border-top:.48rem solid #adbd7b}
+.brief-header>.hero-copy{grid-area:copy;align-self:end}
 .brief-header .eyebrow{color:var(--lime-ink)}
 .brief-header h1{font-size:clamp(2.5rem,6.1vw,5.5rem);line-height:.92;letter-spacing:-.055em;margin:.58rem 0 .35rem}
 .brief-role{font-weight:800;font-size:clamp(.91rem,1.8vw,1.24rem);color:var(--lime-ink);line-height:1.32}
-.brief-lead{color:var(--muted);margin-top:.52rem;max-width:36rem;font-size:.965rem}
-.brief-header figure{aspect-ratio:4/5;border-radius:.3rem;border:1px solid #b6bca9;overflow:hidden;background:#fff}
+.brief-lead{grid-area:lead;align-self:start;color:var(--muted);max-width:100%;font-size:.965rem}
+.brief-header figure{grid-area:portrait;aspect-ratio:4/5;border-radius:.3rem;border:1px solid #b6bca9;overflow:hidden;background:#fff}
 .brief-header img{width:100%;height:100%;object-fit:cover;object-position:center 17%}
 .brief-quick{background:var(--soft);padding:.85rem clamp(1.05rem,4.2vw,2.7rem) 1.05rem;border-block:1px solid var(--line)}
 .brief-quick h2,.brief-body h2{font:750 .79rem/1.35 var(--sans);letter-spacing:.095em;text-transform:uppercase;color:var(--lime-ink);margin-bottom:.56rem}
@@ -294,6 +296,7 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
 .brief-history li p,.brief-proof p{color:var(--muted);font-size:.83rem;line-height:1.45}
 .brief-proof-links{margin-top:.48rem}
 .brief-proof a{display:flex;gap:.4rem;align-items:center;justify-content:space-between;border-top:1px solid var(--line);min-height:2.95rem;padding:.4rem 0;line-height:1.35}
+.brief-proof-links a>span{flex:1;min-width:0}
 .brief-proof a:hover b{text-decoration:underline}
 .brief-proof small{display:block;color:var(--muted);font-size:.75rem}
 .brief-proof svg{width:1.02rem;height:1.02rem;flex:none}
@@ -324,25 +327,19 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
 .job-points>li+li{margin-top:.54rem}
 .job-points>li::marker{color:var(--lime-ink)}
 .job-points strong{color:var(--ink);font-weight:800}
-/* Long-form experience text shares the same right edge; labels and headings stay natural. */
-#experience .section-head .intro,
+/* One editorial rule for descriptive text everywhere, including narrow screens.
+   Headings, numbers, dates, navigation, and metadata deliberately keep natural alignment. */
+.prose{
+  text-align:justify;
+  text-align-last:start;
+  text-justify:inter-word;
+  hyphens:auto;
+  text-wrap:pretty;
+  overflow-wrap:break-word;
+}
+.section-head .intro,
 #experience .timeline>li p:not(.job-role),
 #experience .job-points{max-width:100%}
-#experience :is(.section-head .intro,.timeline>li p:not(.job-role),.job-points>li),
-.page-case :is(.narrative-copy p,.responsibility-grid p,.activation-lead p){
-  text-align:start;
-  overflow-wrap:break-word;
-  text-wrap:pretty;
-}
-@media screen and (min-width:35.01rem){
-  #experience :is(.section-head .intro,.timeline>li p:not(.job-role),.job-points>li),
-  .page-case :is(.narrative-copy p,.responsibility-grid p,.activation-lead p){
-    text-align:justify;
-    text-align-last:start;
-    text-justify:inter-word;
-    hyphens:auto;
-  }
-}
 .activation-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(1.35rem,4vw,3.5rem);align-items:start}
 .activation-scale{min-width:0;background:#e5ead8;border:1px solid #b9c4a5;border-radius:.4rem;padding:clamp(1rem,3vw,2.25rem)}
 .activation-scale h3{margin:.4rem 0 .9rem}
@@ -371,6 +368,18 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
 .technical-profile dt{font-size:.84rem;font-weight:800;color:var(--lime-ink)}
 .technical-profile dd{color:var(--muted);margin:.12rem 0}
 .brief-history .brief-job-scope{margin-top:.22rem;color:var(--ink)}
+/* Text inside cards uses their full content column, without a second ragged edge. */
+:is(.activation-lead,.responsibility-grid,.system-card,.work-note,.discipline-grid) p.prose{max-width:100%}
+@media screen and (max-width:73rem){
+  .gallery,.gallery.gallery-three{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@supports(grid-template-rows:subgrid){
+  @media screen and (min-width:35.01rem){
+    .gallery figure{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:.65rem}
+    .gallery figcaption{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:.28rem;margin-top:0}
+    .gallery figcaption p{margin-top:0}
+  }
+}
 @media(max-width:48rem){
   .activation-grid,.responsibility-grid,.systems-grid{grid-template-columns:1fr}
   .activation-lead p{max-width:none}
@@ -382,6 +391,17 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
   .activation-scale dl{gap:.6rem}
   .activation-scale dd{font-size:.86rem}
 }
+@media screen and (max-width:35rem){
+  /* Avoid justifying text squeezed into a sliver beside a photo or a metric. */
+  .brief-header{grid-template-areas:"copy portrait" "lead lead";align-items:center;row-gap:.8rem}
+  .brief-header>.hero-copy{align-self:center}
+  .brief-lead{font-size:1rem;line-height:1.62}
+  .gallery,.gallery.gallery-three{grid-template-columns:1fr;gap:1.4rem}
+  .gallery figcaption p,.discipline-grid p.prose{font-size:1rem}
+  .thesis{grid-template-columns:1fr;gap:.48rem}
+  .brief-history li p.prose,.brief-proof-links small.prose{font-size:.9rem}
+  .job-points>li>strong{display:block;text-align:start;line-height:1.36;margin-bottom:.16rem}
+}
 
 @page{size:A4;margin:13mm}
 @media print{
@@ -390,7 +410,7 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
   .brief-surface{padding:0}
   .brief-wrap{display:block;width:100%;padding:0}
   .brief-sheet{overflow:visible;border:0;box-shadow:none;border-radius:0;background:#fff!important}
-  .brief-header{border-top:3pt solid #90a66a;grid-template-columns:minmax(0,1fr) 29mm;gap:6mm;padding:5mm 0;align-items:center}
+  .brief-header{border-top:3pt solid #90a66a;grid-template-columns:minmax(0,1fr) 29mm;grid-template-areas:"copy portrait" "lead portrait";gap:1.25mm 6mm;padding:5mm 0;align-items:center}
   .brief-header h1{font-size:32pt}
   .brief-lead{font-size:10pt}
   .brief-header :is(.brief-role,.eyebrow),.brief-quick :is(.proof-grid dt,.footnote,.proof-grid small){color:#2d462c}

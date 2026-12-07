@@ -3,7 +3,7 @@ import { languages } from './content.mjs';
 import { fieldbook } from './fieldbook.mjs';
 import { identity, profiles, jobTitle, jobSubtitle } from './professional-profile.mjs';
 
-const release = '20261207-editorial-profile';
+const release = '20261207-r2-editorial-profile';
 const { origin, linkedIn, email } = identity;
 const pages = { home: '', brief: 'brief/', case: 'case-study/' };
 const legacyPages = {
@@ -93,7 +93,7 @@ function header(lang, page) {
 }
 
 function sectionHead(kicker, title, intro = '') {
-  return `<header class="section-head">${tag(kicker)}<div><h2>${e(title)}</h2>${intro ? `<p class="intro">${e(intro)}</p>` : ''}</div></header>`;
+  return `<header class="section-head">${tag(kicker)}<div><h2>${e(title)}</h2>${intro ? `<p class="intro prose">${e(intro)}</p>` : ''}</div></header>`;
 }
 
 function chapterRail(d, title, labels, paths) {
@@ -105,12 +105,12 @@ function proofStats(d) {
 }
 
 function dutyList(duties) {
-  return `<ul class="job-points">${duties.map(([title,body]) => `<li><strong>${e(title)}.</strong> ${e(body)}</li>`).join('')}</ul>`;
+  return `<ul class="job-points">${duties.map(([title,body]) => `<li class="prose"><strong>${e(title)}.</strong> ${e(body)}</li>`).join('')}</ul>`;
 }
 function systemsSection(lang, detail = false) {
   const d = copy(lang);
   return `<section class="paper page-section systems-section" id="systems"><div class="wrap">${sectionHead(d.systemsKicker,d.systemsTitle,d.systemsIntro)}
-    <div class="systems-grid">${d.initiatives.map(item => `<article class="system-card"><h3>${e(item.title)}</h3><p>${e(detail ? item.detail : item.short)}</p>${detail ? `<p class="system-effect"><strong>${e(d.systemEffect)}:</strong> ${e(item.effect)}</p>` : ''}</article>`).join('')}</div>
+    <div class="systems-grid">${d.initiatives.map(item => `<article class="system-card"><h3>${e(item.title)}</h3><p class="prose">${e(detail ? item.detail : item.short)}</p>${detail ? `<p class="system-effect prose"><strong>${e(d.systemEffect)}:</strong> ${e(item.effect)}</p>` : ''}</article>`).join('')}</div>
     ${detail ? '' : `<div class="system-actions">${link(route(lang,'case')+'#systems',d.systemsCta,{variant:'inline',glyph:''})}</div>`}
   </div></section>`;
 }
@@ -120,16 +120,16 @@ function fieldGallery(d, indexes = [0, 1, 2, 3]) {
   return `<div class="gallery${indexes.length === 3 ? ' gallery-three' : ''}">${indexes.map(i => {
     const [file,w,h] = assets[i];
     const [title,caption,alt] = d.gallery[i];
-    return `<figure><a href="${asset(`optimized/${file}.webp`)}" data-gallery aria-label="${e(`${d.expand}: ${title}`)}">${img(file,w,h,alt)}<span class="zoom" aria-hidden="true">${icon('plus')}</span></a><figcaption><h3>${e(title)}</h3><p>${e(caption)}</p></figcaption></figure>`;
+    return `<figure><a href="${asset(`optimized/${file}.webp`)}" data-gallery aria-label="${e(`${d.expand}: ${title}`)}">${img(file,w,h,alt)}<span class="zoom" aria-hidden="true">${icon('plus')}</span></a><figcaption><h3>${e(title)}</h3><p class="prose">${e(caption)}</p></figcaption></figure>`;
   }).join('')}</div>`;
 }
 
 function contact(lang, page) {
   const d = copy(lang);
-  return `<section class="contact-section" id="contact"><div class="wrap contact-grid"><div>${tag(d.contactKicker)}<h2>${e(d.contactTitle)}</h2><p>${e(d.contactIntro)}</p><div class="actions">${link(`mailto:${email}`,d.contactEmail,{variant:'primary',glyph:'mail'})}${link(linkedIn,'LinkedIn',{glyph:'out',attrs:newTab})}</div></div><div class="contact-side"><a href="mailto:${email}"><span>Email</span><strong>${email}</strong></a><div class="cv-switch"><span>Curriculum vitae</span>${cv(lang,lang === 'id' ? d.cvID : d.cvEN,'outline')}${cv(lang === 'id' ? 'en' : 'id',lang === 'id' ? d.cvEN : d.cvID,'outline')}</div></div></div></section>
+  return `<section class="contact-section" id="contact"><div class="wrap contact-grid"><div>${tag(d.contactKicker)}<h2>${e(d.contactTitle)}</h2><p class="prose">${e(d.contactIntro)}</p><div class="actions">${link(`mailto:${email}`,d.contactEmail,{variant:'primary',glyph:'mail'})}${link(linkedIn,'LinkedIn',{glyph:'out',attrs:newTab})}</div></div><div class="contact-side"><a href="mailto:${email}"><span>Email</span><strong>${email}</strong></a><div class="cv-switch"><span>Curriculum vitae</span>${cv(lang,lang === 'id' ? d.cvID : d.cvEN,'outline')}${cv(lang === 'id' ? 'en' : 'id',lang === 'id' ? d.cvEN : d.cvID,'outline')}</div></div></div></section>
   </main>
-  <footer><div class="wrap footer-row"><a href="${route(lang)}" class="brand"><span class="brand-mark" aria-hidden="true">PD</span><span>Pramudya Duta</span></a><p>© 2026 Pramudya Duta · ${e(d.footerCopy)}</p><nav aria-label="${e(d.footerNav)}"><a href="${route(lang,'brief')}">${e(d.briefLabel)}</a><a href="#top" class="back-top">${e(d.back)} ${icon('up')}</a></nav></div></footer>
-  ${page === 'home' || page === 'case' ? `<dialog class="photo-dialog" aria-label="${e(d.fieldNote)}"><button class="dialog-close" aria-label="${e(d.close)}" type="button">${icon('close')}</button><figure><img alt=""><figcaption></figcaption></figure></dialog>` : ''}
+  <footer><div class="wrap footer-row"><a href="${route(lang)}" class="brand"><span class="brand-mark" aria-hidden="true">PD</span><span>Pramudya Duta</span></a><p class="footer-meta">© 2026 Pramudya Duta · ${e(d.footerCopy)}</p><nav aria-label="${e(d.footerNav)}"><a href="${route(lang,'brief')}">${e(d.briefLabel)}</a><a href="#top" class="back-top">${e(d.back)} ${icon('up')}</a></nav></div></footer>
+  ${page === 'home' || page === 'case' ? `<dialog class="photo-dialog" aria-label="${e(d.fieldNote)}"><button class="dialog-close" aria-label="${e(d.close)}" type="button">${icon('close')}</button><figure><img alt=""><figcaption class="prose"></figcaption></figure></dialog>` : ''}
   <script type="module" src="${asset('portfolio.mjs')}?v=${release}"></script>`;
 }
 
@@ -137,26 +137,26 @@ function home(lang) {
   const d = copy(lang);
   return `<main id="main" tabindex="-1">
     <div class="hero-stage"><section class="hero wrap" id="top">
-      <div class="hero-copy">${tag(`${d.portfolio} · Indonesia`)}<h1>Pramudya<br><em>Duta.</em></h1><p class="role">${e(identity.title)}</p><p class="role-specialty">${e(identity.specialty)}</p><p class="hero-headline">${e(d.heroHeadline)}</p><p class="hero-intro">${e(d.heroIntro)}</p>
+      <div class="hero-copy">${tag(`${d.portfolio} · Indonesia`)}<h1>Pramudya<br><em>Duta.</em></h1><p class="role">${e(identity.title)}</p><p class="role-specialty">${e(identity.specialty)}</p><p class="hero-headline">${e(d.heroHeadline)}</p><p class="hero-intro prose">${e(d.heroIntro)}</p>
       <div class="actions">${link('#experience',d.experienceCta,{variant:'primary',glyph:''})}${cv(lang,null,'outline')}</div></div>
       <figure class="hero-visual home-visual">${img('field-cattle',675,1200,d.heroPhoto,'fetchpriority="high"')}
         <figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption>
         <div class="assignment">${img('profile-formal',720,1021,d.portrait,'loading="eager"')}<div><span>${e(d.posting)}</span><strong>Pasir Tengah Feedlot</strong><small>PT Sumber Daya Multikarya</small></div></div>
       </figure>
     </section></div>
-    <section class="proof-band" id="proof" aria-label="${e(d.proofTitle)}"><div class="wrap"><div class="band-title"><strong>${e(d.proofTitle)}</strong><span>${e(d.proofNote)}</span></div>${proofStats(d)}<p class="footnote">${e(d.contextShort)}</p></div></section>
+    <section class="proof-band" id="proof" aria-label="${e(d.proofTitle)}"><div class="wrap"><div class="band-title"><strong>${e(d.proofTitle)}</strong><span>${e(d.proofNote)}</span></div>${proofStats(d)}<p class="footnote prose">${e(d.contextShort)}</p></div></section>
     <section class="paper page-section" id="experience"><div class="wrap">${sectionHead(d.experienceKicker,d.experienceTitle,d.experienceIntro)}
-      <ol class="timeline">${d.jobs.map((job,i) => `<li><div class="timeline-period"><span>${e(job.period)}</span>${i === 0 ? `<b>${e(d.current)}</b>` : ''}</div><div><h3>${e(jobTitle(job))}</h3><p class="job-role">${e(jobSubtitle(job))}</p><p>${e(job.overview)}</p>${dutyList(i===0 ? job.duties.slice(0,2) : job.duties)}${i===0 ? link(route(lang,'case'),lang==='id'?'Rincian penugasan Pasir Tengah':'Pasir Tengah assignment in detail',{variant:'inline',glyph:''}) : ''}</div></li>`).join('')}</ol>
+      <ol class="timeline">${d.jobs.map((job,i) => `<li><div class="timeline-period"><span>${e(job.period)}</span>${i === 0 ? `<b>${e(d.current)}</b>` : ''}</div><div><h3>${e(jobTitle(job))}</h3><p class="job-role">${e(jobSubtitle(job))}</p><p class="prose">${e(job.overview)}</p>${dutyList(i===0 ? job.duties.slice(0,2) : job.duties)}${i===0 ? link(route(lang,'case'),lang==='id'?'Rincian penugasan Pasir Tengah':'Pasir Tengah assignment in detail',{variant:'inline',glyph:''}) : ''}</div></li>`).join('')}</ol>
     </div></section>
     <section class="soft-paper page-section" id="profile"><div class="wrap" id="expertise">${sectionHead(d.expertiseKicker,d.expertiseTitle)}
-      <div class="discipline-grid">${d.competencies.map(([title,body]) => `<article><h3>${e(title)}</h3><p>${e(body)}</p></article>`).join('')}</div>
-      <aside class="work-note" aria-labelledby="work-note-title"><div>${tag(d.workCaseLabel)}<h3 id="work-note-title">${e(d.workCaseTitle)}</h3><p>${e(d.workCaseBody)}</p></div>${link(route(lang,'case'),d.caseCta,{variant:'inline',glyph:''})}</aside>
+      <div class="discipline-grid">${d.competencies.map(([title,body]) => `<article><h3>${e(title)}</h3><p class="prose">${e(body)}</p></article>`).join('')}</div>
+      <aside class="work-note" aria-labelledby="work-note-title"><div>${tag(d.workCaseLabel)}<h3 id="work-note-title">${e(d.workCaseTitle)}</h3><p class="prose">${e(d.workCaseBody)}</p></div>${link(route(lang,'case'),d.caseCta,{variant:'inline',glyph:''})}</aside>
     </div></section>
     ${systemsSection(lang)}
     <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d)}
-      <div class="film"><video controls playsinline preload="none" poster="${asset('optimized/handling-poster.webp')}" width="478" height="850" aria-label="${e(d.videoTitle)}" aria-describedby="film-description"><source src="${asset('DocumentVideo3.mp4')}" type="video/mp4">${e(d.videoFallback)}</video><div>${tag(d.fieldNote)}<h3>${e(d.videoTitle)}</h3><p>${e(d.videoCopy)}</p><p class="film-description" id="film-description">${e(d.videoCaption)}</p></div></div>
+      <div class="film"><video controls playsinline preload="none" poster="${asset('optimized/handling-poster.webp')}" width="478" height="850" aria-label="${e(d.videoTitle)}" aria-describedby="film-description"><source src="${asset('DocumentVideo3.mp4')}" type="video/mp4">${e(d.videoFallback)}</video><div>${tag(d.fieldNote)}<h3>${e(d.videoTitle)}</h3><p class="prose">${e(d.videoCopy)}</p><p class="film-description prose" id="film-description">${e(d.videoCaption)}</p></div></div>
     </div></section>
-    <section class="paper page-section" id="education"><div class="wrap education-grid"><figure>${img('university',900,1200,d.educationAlt)}<figcaption>${e(d.education.school)} · ${e(d.education.period)}</figcaption></figure><div>${tag(d.educationKicker)}<h2>${e(d.educationTitle)}</h2><p class="job-role">${e(d.education.degree)} · ${e(d.education.gpa)}</p><p class="education-meta">${e(d.education.school)} · ${e(d.education.location)} · ${e(d.education.period)}</p><div class="thesis"><span>210</span><div><h3>${e(d.education.thesis)}</h3><p>${e(d.education.research)}</p></div></div><section class="technical-profile" aria-labelledby="technical-title"><h3 id="technical-title">${e(d.technicalTitle)}</h3><dl><div><dt>${e(d.labels.tools)}</dt><dd>${e(d.technical)}</dd></div><div><dt>${e(d.labels.languages)}</dt><dd>${e(d.languages)}</dd></div></dl></section></div></div></section>
+    <section class="paper page-section" id="education"><div class="wrap education-grid"><figure>${img('university',900,1200,d.educationAlt)}<figcaption>${e(d.education.school)} · ${e(d.education.period)}</figcaption></figure><div>${tag(d.educationKicker)}<h2>${e(d.educationTitle)}</h2><p class="job-role">${e(d.education.degree)} · ${e(d.education.gpa)}</p><p class="education-meta">${e(d.education.school)} · ${e(d.education.location)} · ${e(d.education.period)}</p><div class="thesis"><span>210</span><div><h3>${e(d.education.thesis)}</h3><p class="prose">${e(d.education.research)}</p></div></div><section class="technical-profile" aria-labelledby="technical-title"><h3 id="technical-title">${e(d.technicalTitle)}</h3><dl><div><dt>${e(d.labels.tools)}</dt><dd class="prose">${e(d.technical)}</dd></div><div><dt>${e(d.labels.languages)}</dt><dd class="prose">${e(d.languages)}</dd></div></dl></section></div></div></section>
   ${contact(lang,'home')}`;
 }
 
@@ -166,19 +166,19 @@ function caseStudy(lang) {
   const facts = [identity.title, `${job.site} · ${job.location}`, job.period, `${d.stats[0][0]} ${d.stats[0][1]}`];
   const caseFacts = d.caseFacts.map(([label],i)=>[label,facts[i]]);
   return `<main id="main" tabindex="-1">
-    <div class="hero-stage"><section class="hero sub-hero wrap" id="top"><div class="hero-copy">${tag(d.caseKicker)}<h1>${e(d.caseTitle)}</h1><p class="hero-intro">${e(d.caseIntro)}</p><div class="actions">${link('#challenge',d.caseAnchor,{variant:'primary',glyph:''})}${link(route(lang,'brief'),d.briefLabel,{glyph:''})}</div></div><figure class="hero-visual case-visual">${img('market-ready',900,1200,d.casePhoto,'fetchpriority="high"')}<figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption></figure></section></div>
-    <section class="proof-band" id="scope" aria-label="${e(d.challengeKicker)}"><div class="wrap"><dl class="case-facts">${caseFacts.map(([title,value]) => `<div><dt>${e(title)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl><p class="footnote">${e(d.contextShort)}</p></div></section>
+    <div class="hero-stage"><section class="hero sub-hero wrap" id="top"><div class="hero-copy">${tag(d.caseKicker)}<h1>${e(d.caseTitle)}</h1><p class="hero-intro prose">${e(d.caseIntro)}</p><div class="actions">${link('#challenge',d.caseAnchor,{variant:'primary',glyph:''})}${link(route(lang,'brief'),d.briefLabel,{glyph:''})}</div></div><figure class="hero-visual case-visual">${img('market-ready',900,1200,d.casePhoto,'fetchpriority="high"')}<figcaption><span>${e(d.fieldNote)}</span><span>${e(d.region)}</span></figcaption></figure></section></div>
+    <section class="proof-band" id="scope" aria-label="${e(d.challengeKicker)}"><div class="wrap"><dl class="case-facts">${caseFacts.map(([title,value]) => `<div><dt>${e(title)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl><p class="footnote prose">${e(d.contextShort)}</p></div></section>
     ${chapterRail(d,d.indexCaseTitle,d.chapterCase,['#challenge','#operating-system','#cadence','#systems','#evidence'])}
     <section class="paper page-section" id="challenge"><div class="wrap">${sectionHead(d.challengeKicker,d.challengeTitle,d.challengeBody)}
-      <div class="activation-grid"><section class="activation-scale" aria-labelledby="scale-title">${tag(job.site)}<h3 id="scale-title">${e(d.scaleLabel)}</h3><dl>${d.scale.map(([number,label])=>`<div><dt>${e(number)}</dt><dd>${e(label)}</dd></div>`).join('')}</dl><p>${e(d.scaleNote)}</p></section><article class="activation-lead"><h3>${e(job.duties[1][0])}</h3><p>${e(job.duties[1][1])}</p></article></div>
+      <div class="activation-grid"><section class="activation-scale" aria-labelledby="scale-title">${tag(job.site)}<h3 id="scale-title">${e(d.scaleLabel)}</h3><dl>${d.scale.map(([number,label])=>`<div><dt>${e(number)}</dt><dd>${e(label)}</dd></div>`).join('')}</dl><p class="prose">${e(d.scaleNote)}</p></section><article class="activation-lead"><h3>${e(job.duties[1][0])}</h3><p class="prose">${e(job.duties[1][1])}</p></article></div>
     </div></section>
     <section class="soft-paper page-section" id="operating-system"><div class="wrap">${sectionHead(d.methodKicker,d.methodTitle)}
-      <div class="responsibility-grid">${job.duties.slice(2).map(([title,body])=>`<article><h3>${e(title)}</h3><p>${e(body)}</p></article>`).join('')}</div>
-      <div class="work-narrative"><div class="narrative-copy">${d.methodCopy.map(paragraph=>`<p>${e(paragraph)}</p>`).join('')}</div>
-      <aside class="handover" id="cadence" aria-labelledby="handover-title">${tag(d.closeLoopLabel)}<h3 id="handover-title">${e(d.closeLoopTitle)}</h3><p>${e(d.closeLoopIntro)}</p><dl>${d.handover.map(([title,body]) => `<div><dt>${e(title)}</dt><dd>${e(body)}</dd></div>`).join('')}</dl></aside></div>
+      <div class="responsibility-grid">${job.duties.slice(2).map(([title,body])=>`<article><h3>${e(title)}</h3><p class="prose">${e(body)}</p></article>`).join('')}</div>
+      <div class="work-narrative"><div class="narrative-copy">${d.methodCopy.map(paragraph=>`<p class="prose">${e(paragraph)}</p>`).join('')}</div>
+      <aside class="handover" id="cadence" aria-labelledby="handover-title">${tag(d.closeLoopLabel)}<h3 id="handover-title">${e(d.closeLoopTitle)}</h3><p class="prose">${e(d.closeLoopIntro)}</p><dl>${d.handover.map(([title,body]) => `<div><dt>${e(title)}</dt><dd class="prose">${e(body)}</dd></div>`).join('')}</dl></aside></div>
     </div></section>
     ${systemsSection(lang,true)}
-    <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d,[0,1,2])}<p class="footnote" id="capability">${e(d.publicNote)}</p></div></section>
+    <section class="dark-section page-section" id="evidence"><div class="wrap">${sectionHead(d.evidenceKicker,d.evidenceTitle,d.evidenceIntro)}${fieldGallery(d,[0,1,2])}<p class="footnote prose" id="capability">${e(d.publicNote)}</p></div></section>
   ${contact(lang,'case')}`;
 }
 
@@ -188,12 +188,12 @@ function brief(lang) {
   return `<main id="main" tabindex="-1">
     <div class="brief-surface" id="top"><div class="wrap brief-wrap">
       <article class="brief-sheet">
-        <header class="brief-header"><div class="hero-copy">${tag(d.briefKicker)}<h1>Pramudya Duta</h1><p class="brief-role">${e(identity.title)} · ${e(identity.specialty)}</p><p class="brief-lead">${e(d.briefSummary)}</p></div><figure>${img('profile-formal',720,1021,d.portrait,'fetchpriority="high"')}</figure></header>
+        <header class="brief-header"><div class="hero-copy">${tag(d.briefKicker)}<h1>Pramudya Duta</h1><p class="brief-role">${e(identity.title)} · ${e(identity.specialty)}</p></div><figure>${img('profile-formal',720,1021,d.portrait,'fetchpriority="high"')}</figure><p class="brief-lead prose">${e(d.briefSummary)}</p></header>
         <div class="brief-tools"><div class="actions">${cv(lang,null,'primary')}<button class="button outline" data-print type="button" hidden>${e(d.briefPrint)}${icon('download')}</button><button class="button outline" data-copy-link="${e(url)}" type="button" hidden>${e(d.briefShare)}${icon('out')}</button></div><p class="share-status" data-copy-status data-copied="${e(d.briefCopied)}" data-fallback="${e(d.briefCopyFallback)}" role="status"></p><input class="share-fallback" aria-label="${e(d.briefShare)}" type="text" value="${e(url)}" readonly hidden></div>
-        <div class="brief-quick"><section aria-labelledby="brief-context"><h2 id="brief-context">${e(d.briefHighlights)}</h2>${proofStats(d)}<p class="footnote">${e(d.contextShort)}</p></section></div>
-        <div class="brief-body"><section class="brief-history" aria-labelledby="brief-history"><h2 id="brief-history">${e(d.briefHistory)}</h2><ol>${d.jobs.slice(0,3).map(job => `<li><span>${e(job.period)}</span><strong>${e(jobTitle(job))}</strong><p>${e(jobSubtitle(job))}</p><p class="brief-job-scope">${e(job.short)}</p></li>`).join('')}</ol></section>
-          <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.workNav)} · Pasir Tengah</b><small>${e(d.briefWork)}</small></span></a><a href="${route(lang,'case')}#systems"><span><b>${e(d.systemsKicker)}</b><small>${e(d.briefSystems)}</small></span></a><a href="${route(lang)}#evidence"><span><b>${e(d.fieldNote)}</b><small>${e(d.briefField)}</small></span></a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small>${e(d.briefResearch)}</small></span></a></div></section></div>
-        <div class="brief-signoff"><div><strong>${e(d.briefDirection)}</strong><p>${e(d.briefMethod)}</p></div><a href="mailto:${email}">${email}</a><p class="brief-print-url">${e(url)}</p></div>
+        <div class="brief-quick"><section aria-labelledby="brief-context"><h2 id="brief-context">${e(d.briefHighlights)}</h2>${proofStats(d)}<p class="footnote prose">${e(d.contextShort)}</p></section></div>
+        <div class="brief-body"><section class="brief-history" aria-labelledby="brief-history"><h2 id="brief-history">${e(d.briefHistory)}</h2><ol>${d.jobs.slice(0,3).map(job => `<li><span>${e(job.period)}</span><strong>${e(jobTitle(job))}</strong><p class="brief-job-meta">${e(jobSubtitle(job))}</p><p class="brief-job-scope prose">${e(job.short)}</p></li>`).join('')}</ol></section>
+          <section class="brief-proof" aria-labelledby="brief-proof"><h2 id="brief-proof">${e(d.briefProof)}</h2><div class="brief-proof-links"><a href="${route(lang,'case')}"><span><b>${e(d.workNav)} · Pasir Tengah</b><small class="prose">${e(d.briefWork)}</small></span></a><a href="${route(lang,'case')}#systems"><span><b>${e(d.systemsKicker)}</b><small class="prose">${e(d.briefSystems)}</small></span></a><a href="${route(lang)}#evidence"><span><b>${e(d.fieldNote)}</b><small class="prose">${e(d.briefField)}</small></span></a><a href="${route(lang)}#education"><span><b>${e(d.researchKey)}</b><small class="prose">${e(d.briefResearch)}</small></span></a></div></section></div>
+        <div class="brief-signoff"><div><strong>${e(d.briefDirection)}</strong><p class="brief-keywords">${e(d.briefMethod)}</p></div><a href="mailto:${email}">${email}</a><p class="brief-print-url">${e(url)}</p></div>
       </article>
     </div></div>
   ${contact(lang,'brief')}`;
@@ -221,7 +221,7 @@ for (const lang of Object.keys(languages)) {
   }
 }
 output.set('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${Object.keys(pages).flatMap(page => Object.keys(languages).map(lang => `  <url>\n    <loc>${origin}${route(lang,page)}</loc>\n${['id','en','x-default'].map(l => `    <xhtml:link rel="alternate" hreflang="${l}" href="${origin}${route(l === 'en' ? 'en' : 'id',page)}" />`).join('\n')}\n  </url>`)).join('\n')}\n</urlset>\n`);
-output.set('404.html',`<!doctype html>\n<html lang="id">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404 — Pramudya Duta</title><link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/portfolio.css?v=${release}"></head>\n<body><main class="hero not-found wrap" id="main"><div class="hero-copy">${tag('404 · Pramudya Duta')}<h1>Halaman tidak ditemukan.</h1><p lang="en">This page could not be found.</p><div class="actions">${link('/','Kembali ke beranda',{variant:'primary',glyph:'back'})}${link('/en/','English home',{glyph:'back',attrs:'lang="en"'})}</div></div></main></body>\n</html>\n`);
+output.set('404.html',`<!doctype html>\n<html lang="id">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404 — Pramudya Duta</title><link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/portfolio.css?v=${release}"></head>\n<body><main class="hero not-found wrap" id="main"><div class="hero-copy">${tag('404 · Pramudya Duta')}<h1>Halaman tidak ditemukan.</h1><p lang="en" class="prose">This page could not be found.</p><div class="actions">${link('/','Kembali ke beranda',{variant:'primary',glyph:'back'})}${link('/en/','English home',{glyph:'back',attrs:'lang="en"'})}</div></div></main></body>\n</html>\n`);
 
 for (const [path, rendered] of output) {
   const contents = rendered.replace(/[ \t]+$/gm,'');

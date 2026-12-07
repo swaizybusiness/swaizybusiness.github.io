@@ -23,7 +23,7 @@ test('public pages present work history and documentation without training conte
       assert.equal((page.match(/<h1>/g) ?? []).length,1);
       assert.doesNotMatch(page,retiredPatterns);
       assert.doesNotMatch(page,/href="(?:\/en)?\/(?:interview|decision-lab|evidence-room)\//);
-      assert.match(page,/<meta name="portfolio-release" content="\d{8}-editorial-profile">/);
+      assert.match(page,/<meta name="portfolio-release" content="\d{8}(?:-r\d+)?-editorial-profile">/);
     }
     const home = await load(prefix+'index.html');
     const brief = await load(prefix+'brief/index.html');
