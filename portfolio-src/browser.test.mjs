@@ -86,6 +86,42 @@ test('Portfolio browser regression', {timeout:90000}, async t => {
       } finally { await page.close(); }
     });
 
+    await t.test('editorial text shares a right edge and adapts alignment on narrow screens', async () => {
+      for (const width of [390,768,840,1440]) {
+        const page = await browser.newPage({viewport:{width,height:980},reducedMotion:'reduce'});
+        const expected = width > 560 ? 'justify' : 'start';
+        try {
+          for (const prefix of ['', '/en']) {
+            await page.goto(base+prefix+'/#experience');
+            await page.evaluate(()=>document.fonts.ready);
+            const typography = await page.evaluate(()=>{
+              const selector = '#experience .section-head .intro, #experience .timeline>li p:not(.job-role), #experience .job-points>li';
+              const prose = [...document.querySelectorAll(selector)];
+              const headings = [...document.querySelectorAll('#experience h2, #experience h3, #experience .timeline-period')];
+              return {
+                align: prose.map(e=>getComputedStyle(e).textAlign),
+                last: prose.map(e=>getComputedStyle(e).textAlignLast),
+                right: prose.map(e=>e.getBoundingClientRect().right),
+                headingAlign: headings.map(e=>getComputedStyle(e).textAlign)
+              };
+            });
+            assert.ok(typography.align.length>12);
+            assert.ok(typography.align.every(x=>x===expected),`${prefix||'/'} at ${width}`);
+            if(expected==='justify') assert.ok(typography.last.every(x=>x==='start'));
+            assert.ok(Math.max(...typography.right)-Math.min(...typography.right)<1.5,'Experience copy has inconsistent right edges');
+            assert.ok(typography.headingAlign.every(x=>x!=='justify'));
+            if(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR && !prefix && [390,840,1440].includes(width)){
+              await page.locator('#experience .timeline>li').first().evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+              await page.screenshot({path:join(process.env.PORTFOLIO_QA_SCREENSHOTS_DIR,`experience-alignment-${width}.png`)});
+            }
+            await page.goto(base+prefix+'/case-study/#operating-system');
+            const caseAlign = await page.locator('.responsibility-grid p, .narrative-copy p, .activation-lead p').evaluateAll(els=>els.map(el=>getComputedStyle(el).textAlign));
+            assert.ok(caseAlign.length>=9 && caseAlign.every(x=>x===expected),`${prefix} case at ${width}`);
+          }
+        } finally { await page.close(); }
+      }
+    });
+
     await t.test('public assets and legacy URLs', async () => {
       const targets = [...seen,'/sitemap.xml','/feedlot/','/cattle-economics/','/assets/portfolio-cover.jpg'];
       for (const target of new Set(targets)) {

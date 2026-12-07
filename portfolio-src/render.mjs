@@ -3,7 +3,7 @@ import { languages } from './content.mjs';
 import { fieldbook } from './fieldbook.mjs';
 import { identity, profiles, jobTitle, jobSubtitle } from './professional-profile.mjs';
 
-const release = '20261206-editorial-profile';
+const release = '20261207-editorial-profile';
 const { origin, linkedIn, email } = identity;
 const pages = { home: '', brief: 'brief/', case: 'case-study/' };
 const legacyPages = {

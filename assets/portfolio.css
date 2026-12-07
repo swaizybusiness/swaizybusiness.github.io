@@ -324,6 +324,25 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
 .job-points>li+li{margin-top:.54rem}
 .job-points>li::marker{color:var(--lime-ink)}
 .job-points strong{color:var(--ink);font-weight:800}
+/* Long-form experience text shares the same right edge; labels and headings stay natural. */
+#experience .section-head .intro,
+#experience .timeline>li p:not(.job-role),
+#experience .job-points{max-width:100%}
+#experience :is(.section-head .intro,.timeline>li p:not(.job-role),.job-points>li),
+.page-case :is(.narrative-copy p,.responsibility-grid p,.activation-lead p){
+  text-align:start;
+  overflow-wrap:break-word;
+  text-wrap:pretty;
+}
+@media screen and (min-width:35.01rem){
+  #experience :is(.section-head .intro,.timeline>li p:not(.job-role),.job-points>li),
+  .page-case :is(.narrative-copy p,.responsibility-grid p,.activation-lead p){
+    text-align:justify;
+    text-align-last:start;
+    text-justify:inter-word;
+    hyphens:auto;
+  }
+}
 .activation-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(1.35rem,4vw,3.5rem);align-items:start}
 .activation-scale{min-width:0;background:#e5ead8;border:1px solid #b9c4a5;border-radius:.4rem;padding:clamp(1rem,3vw,2.25rem)}
 .activation-scale h3{margin:.4rem 0 .9rem}
@@ -356,6 +375,8 @@ footer{background:var(--forest);border-top:1px solid var(--line-dark);padding-bl
   .activation-grid,.responsibility-grid,.systems-grid{grid-template-columns:1fr}
   .activation-lead p{max-width:none}
   .job-points{padding-inline-start:1.05rem}
+  #experience .timeline>li{grid-template-columns:1fr;gap:.45rem}
+  #experience .timeline-period{flex-direction:row;align-items:center;gap:.6rem;flex-wrap:wrap}
 }
 @media(max-width:35rem){
   .activation-scale dl{gap:.6rem}
